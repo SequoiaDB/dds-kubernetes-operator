@@ -1,11 +1,11 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: mydb
 spec:
   allowUnsafeConfigurations: true
   clusterServiceDNSMode: "Internal"
-  image: percona/percona-server-mongodb:6.0.4-3
+  image: sequoiadb/sequoiadb-dds:latest
   imagePullPolicy: Always
   secrets:
     users: mydb-users

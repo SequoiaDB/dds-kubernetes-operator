@@ -6,14 +6,14 @@ metadata:
   labels:
     app.kubernetes.io/component: mongod
     app.kubernetes.io/instance: local-balancer
-    app.kubernetes.io/managed-by: percona-server-mongodb-operator
-    app.kubernetes.io/name: percona-server-mongodb
-    app.kubernetes.io/part-of: percona-server-mongodb
+    app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+    app.kubernetes.io/name: sequoiadb-dds
+    app.kubernetes.io/part-of: sequoiadb-dds
     app.kubernetes.io/replset: rs0
   name: local-balancer-rs0
   ownerReferences:
     - controller: true
-      kind: PerconaServerMongoDB
+      kind: SequoiaDBDDSServer
       name: local-balancer
 spec:
   podManagementPolicy: OrderedReady
@@ -23,9 +23,9 @@ spec:
     matchLabels:
       app.kubernetes.io/component: mongod
       app.kubernetes.io/instance: local-balancer
-      app.kubernetes.io/managed-by: percona-server-mongodb-operator
-      app.kubernetes.io/name: percona-server-mongodb
-      app.kubernetes.io/part-of: percona-server-mongodb
+      app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+      app.kubernetes.io/name: sequoiadb-dds
+      app.kubernetes.io/part-of: sequoiadb-dds
       app.kubernetes.io/replset: rs0
   serviceName: local-balancer-rs0
   template:
@@ -34,9 +34,9 @@ spec:
       labels:
         app.kubernetes.io/component: mongod
         app.kubernetes.io/instance: local-balancer
-        app.kubernetes.io/managed-by: percona-server-mongodb-operator
-        app.kubernetes.io/name: percona-server-mongodb
-        app.kubernetes.io/part-of: percona-server-mongodb
+        app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+        app.kubernetes.io/name: sequoiadb-dds
+        app.kubernetes.io/part-of: sequoiadb-dds
         app.kubernetes.io/replset: rs0
     spec:
       containers:
@@ -51,17 +51,17 @@ spec:
             - --sslAllowInvalidCertificates
             - --clusterAuthMode=x509
             - --enableEncryption
-            - --encryptionKeyFile=/etc/mongodb-encryption/encryption-key
+            - --encryptionKeyFile=/etc/dds-encryption/encryption-key
             - --wiredTigerIndexPrefixCompression=true
-            - --config=/etc/mongodb-config/mongod.conf
+            - --config=/etc/dds-config/mongod.conf
           command:
-            - /opt/percona/ps-entry.sh
+            - /opt/dds/dds-entrypoint.sh
           env:
             - name: SERVICE_NAME
               value: local-balancer
-            - name: MONGODB_PORT
+            - name: SEQUOIADB_DDS_PORT
               value: "27017"
-            - name: MONGODB_REPLSET
+            - name: SEQUOIADB_DDS_REPLSET
               value: rs0
           envFrom:
             - secretRef:
@@ -71,13 +71,13 @@ spec:
           livenessProbe:
             exec:
               command:
-                - /opt/percona/mongodb-healthcheck
+                - /opt/dds/dds-healthcheck
                 - k8s
                 - liveness
                 - --ssl
                 - --sslInsecure
                 - --sslCAFile
-                - /etc/mongodb-ssl/ca.crt
+                - /etc/dds-ssl/ca.crt
                 - --sslPEMKeyFile
                 - /tmp/tls.pem
                 - --startupDelaySeconds
@@ -95,7 +95,7 @@ spec:
           readinessProbe:
             exec:
               command:
-                - /opt/percona/mongodb-healthcheck
+                - /opt/dds/dds-healthcheck
                 - k8s
                 - readiness
                 - --component
@@ -113,22 +113,22 @@ spec:
           terminationMessagePolicy: File
           volumeMounts:
             - mountPath: /data/db
-              name: mongod-data
-            - mountPath: /etc/mongodb-secrets
-              name: local-balancer-mongodb-keyfile
+              name: dds-data
+            - mountPath: /etc/dds-secrets
+              name: local-balancer-dds-keyfile
               readOnly: true
-            - mountPath: /etc/mongodb-ssl
+            - mountPath: /etc/dds-ssl
               name: ssl
               readOnly: true
-            - mountPath: /etc/mongodb-ssl-internal
+            - mountPath: /etc/dds-ssl-internal
               name: ssl-internal
               readOnly: true
-            - mountPath: /etc/mongodb-config
+            - mountPath: /etc/dds-config
               name: config
-            - mountPath: /opt/percona
+            - mountPath: /opt/dds
               name: bin
-            - mountPath: /etc/mongodb-encryption
-              name: local-balancer-mongodb-encryption-key
+            - mountPath: /etc/dds-encryption
+              name: local-balancer-dds-encryption-key
               readOnly: true
             - mountPath: /etc/users-secret
               name: users-secret-file
@@ -136,7 +136,7 @@ spec:
         - args:
             - pbm-agent-entrypoint
           command:
-            - /opt/percona/pbm-entry.sh
+            - /opt/dds/pbm-entry.sh
           env:
             - name: PBM_AGENT_MONGODB_USERNAME
               valueFrom:
@@ -150,9 +150,9 @@ spec:
                   key: MONGODB_BACKUP_PASSWORD
                   name: internal-local-balancer-users
                   optional: false
-            - name: PBM_MONGODB_REPLSET
+            - name: PBM_SEQUOIADB_DDS_REPLSET
               value: rs0
-            - name: PBM_MONGODB_PORT
+            - name: PBM_SEQUOIADB_DDS_PORT
               value: "27017"
             - name: PBM_AGENT_SIDECAR
               value: "true"
@@ -174,27 +174,27 @@ spec:
           terminationMessagePath: /dev/termination-log
           terminationMessagePolicy: File
           volumeMounts:
-            - mountPath: /etc/mongodb-ssl
+            - mountPath: /etc/dds-ssl
               name: ssl
               readOnly: true
-            - mountPath: /opt/percona
+            - mountPath: /opt/dds
               name: bin
               readOnly: true
             - mountPath: /data/db
-              name: mongod-data
+              name: dds-data
       dnsPolicy: ClusterFirst
       initContainers:
         - command:
             - /init-entrypoint.sh
           imagePullPolicy: Always
-          name: mongo-init
+          name: dds-init
           resources: {}
           terminationMessagePath: /dev/termination-log
           terminationMessagePolicy: File
           volumeMounts:
             - mountPath: /data/db
-              name: mongod-data
-            - mountPath: /opt/percona
+              name: dds-data
+            - mountPath: /opt/dds
               name: bin
       restartPolicy: Always
       schedulerName: default-scheduler
@@ -204,11 +204,11 @@ spec:
       serviceAccountName: default
       terminationGracePeriodSeconds: 60
       volumes:
-        - name: local-balancer-mongodb-keyfile
+        - name: local-balancer-dds-keyfile
           secret:
             defaultMode: 288
             optional: false
-            secretName: local-balancer-mongodb-keyfile
+            secretName: local-balancer-dds-keyfile
         - emptyDir: {}
           name: bin
         - configMap:
@@ -216,11 +216,11 @@ spec:
             name: local-balancer-rs0-mongod
             optional: true
           name: config
-        - name: local-balancer-mongodb-encryption-key
+        - name: local-balancer-dds-encryption-key
           secret:
             defaultMode: 288
             optional: false
-            secretName: local-balancer-mongodb-encryption-key
+            secretName: local-balancer-dds-encryption-key
         - name: ssl
           secret:
             defaultMode: 288
@@ -241,7 +241,7 @@ spec:
     type: RollingUpdate
   volumeClaimTemplates:
     - metadata:
-        name: mongod-data
+        name: dds-data
       spec:
         accessModes:
           - ReadWriteOnce

@@ -1,27 +1,27 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: percona-server-mongodb-operator
+  name: sequoiadb-dds-kubernetes-operator
 spec:
   replicas: 1
   selector:
     matchLabels:
-      name: percona-server-mongodb-operator
+      name: sequoiadb-dds-kubernetes-operator
   template:
     metadata:
       labels:
-        name: percona-server-mongodb-operator
+        name: sequoiadb-dds-kubernetes-operator
     spec:
-      serviceAccountName: percona-server-mongodb-operator
+      serviceAccountName: sequoiadb-dds-kubernetes-operator
       containers:
-        - name: percona-server-mongodb-operator
-          image: percona/percona-server-mongodb-operator:1.15.0
+        - name: sequoiadb-dds-kubernetes-operator
+          image: sequoiadb/sequoiadb-dds-kubernetes-operator:latest
           ports:
           - containerPort: 60000
             protocol: TCP
             name: metrics
           command:
-          - percona-server-mongodb-operator
+          - sequoiadb-dds-kubernetes-operator
           imagePullPolicy: Always
           env:
             - name: LOG_STRUCTURED
@@ -37,8 +37,8 @@ spec:
                 fieldRef:
                   fieldPath: metadata.name
             - name: OPERATOR_NAME
-              value: percona-server-mongodb-operator
+              value: sequoiadb-dds-kubernetes-operator
             - name: RESYNC_PERIOD
               value: 5s
             - name: DISABLE_TELEMETRY
-              value: "false"
+              value: "true"

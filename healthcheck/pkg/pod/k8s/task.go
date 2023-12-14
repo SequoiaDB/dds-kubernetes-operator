@@ -17,10 +17,11 @@ package k8s
 import (
 	"errors"
 	"fmt"
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/pkg/db"
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/pkg/pod"
-	corev1 "k8s.io/api/core/v1"
 	"strings"
+
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/db"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/pod"
+	corev1 "k8s.io/api/core/v1"
 )
 
 const (
@@ -156,7 +157,7 @@ func (t *Task) GetMongoAddr() (*db.Addr, error) {
 			return addr, nil
 		}
 	}
-	return nil, errors.New("could not find mongodb address")
+	return nil, errors.New("could not find sequoiadb-dds address")
 }
 
 func (t *Task) GetMongoReplsetName() (string, error) {
@@ -203,7 +204,7 @@ func (t *Task) getServiceAddr() (*db.Addr, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("could not find mongodb service address")
+	return nil, fmt.Errorf("could not find sequoaidb-dds service address")
 }
 
 func getIngressPoint(service corev1.Service) (string, error) {

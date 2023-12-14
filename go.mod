@@ -1,4 +1,4 @@
-module github.com/percona/percona-server-mongodb-operator
+module github.com/sequoiadb/sequoiadb-dds-kubernetes-operator
 
 go 1.20
 

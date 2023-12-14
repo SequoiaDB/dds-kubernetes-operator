@@ -1,14 +1,11 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: minimal-cluster
 spec:
   crVersion: 1.15.0
-  image: percona/percona-server-mongodb:6.0.9-7
+  image: sequoiadb/sequoiadb-dds:latest
   allowUnsafeConfigurations: true
-  upgradeOptions:
-    apply: disabled
-    schedule: "0 2 * * *"
   secrets:
     users: minimal-cluster
   replsets:

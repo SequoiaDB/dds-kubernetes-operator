@@ -22,19 +22,19 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	psmdbv1 "github.com/percona/percona-server-mongodb-operator/pkg/apis/psmdb/v1"
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb"
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb/backup"
-	"github.com/percona/percona-server-mongodb-operator/version"
+	ddsv1 "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
 )
 
 // reconcilePhysicalRestore performs a physical restore of a Percona Server for MongoDB from a backup.
-func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx context.Context, cr *psmdbv1.PerconaServerMongoDBRestore, bcp *psmdbv1.PerconaServerMongoDBBackup) (psmdbv1.PerconaServerMongoDBRestoreStatus, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx context.Context, cr *ddsv1.PerconaServerMongoDBRestore, bcp *ddsv1.PerconaServerMongoDBBackup) (ddsv1.PerconaServerMongoDBRestoreStatus, error) {
 	log := logf.FromContext(ctx)
 
 	status := cr.Status
 
-	cluster := &psmdbv1.PerconaServerMongoDB{}
+	cluster := &ddsv1.SequoiaDBDDSServer{}
 	err := r.client.Get(ctx, types.NamespacedName{Name: cr.Spec.ClusterName, Namespace: cr.Namespace}, cluster)
 	if err != nil {
 		return status, errors.Wrapf(err, "get cluster %s/%s", cr.Namespace, cr.Spec.ClusterName)
@@ -58,7 +58,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 		replsets = append(replsets, cluster.Spec.Sharding.ConfigsvrReplSet)
 	}
 
-	if cr.Status.State == psmdbv1.RestoreStateNew {
+	if cr.Status.State == ddsv1.RestoreStateNew {
 		pbmConf := corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      "pbm-config",
@@ -82,9 +82,9 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 		if cr.Spec.PITR != nil {
 			var ts string
 			switch cr.Spec.PITR.Type {
-			case psmdbv1.PITRestoreTypeDate:
+			case ddsv1.PITRestoreTypeDate:
 				ts = cr.Spec.PITR.Date.Format("2006-01-02T15:04:05")
-			case psmdbv1.PITRestoreTypeLatest:
+			case ddsv1.PITRestoreTypeLatest:
 				ts, err = r.getLatestChunkTS(ctx, &pod)
 				if err != nil {
 					return status, errors.Wrap(err, "get latest chunk timestamp")
@@ -94,7 +94,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 			status.PITRTarget = ts
 		}
 
-		status.State = psmdbv1.RestoreStateWaiting
+		status.State = ddsv1.RestoreStateWaiting
 	}
 
 	if err := r.createPBMConfigSecret(ctx, cr, cluster, bcp); err != nil {
@@ -110,12 +110,12 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 		return status, errors.Wrap(err, "check if statefulsets are ready for physical restore")
 	}
 
-	if (!sfsReady && cr.Status.State != psmdbv1.RestoreStateRunning) || cr.Status.State == psmdbv1.RestoreStateNew {
+	if (!sfsReady && cr.Status.State != ddsv1.RestoreStateRunning) || cr.Status.State == ddsv1.RestoreStateNew {
 		log.Info("Waiting for statefulsets to be ready before restore", "ready", sfsReady)
 		return status, nil
 	}
 
-	if cr.Status.State == psmdbv1.RestoreStateWaiting && sfsReady && cr.Spec.PITR != nil {
+	if cr.Status.State == ddsv1.RestoreStateWaiting && sfsReady && cr.Spec.PITR != nil {
 		rsReady, err := r.checkIfReplsetsAreReadyForPhysicalRestore(ctx, cluster)
 		if err != nil {
 			return status, errors.Wrap(err, "check if replsets are ready for physical restore")
@@ -134,7 +134,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 	stdoutBuf := &bytes.Buffer{}
 	stderrBuf := &bytes.Buffer{}
 
-	if cr.Status.State == psmdbv1.RestoreStateWaiting {
+	if cr.Status.State == ddsv1.RestoreStateWaiting {
 		rs := replsets[0]
 
 		pod := corev1.Pod{}
@@ -256,7 +256,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 			return status, errors.Wrap(err, "unmarshal PBM restore output")
 		}
 
-		status.State = psmdbv1.RestoreStateRequested
+		status.State = ddsv1.RestoreStateRequested
 		status.PBMname = out.Name
 
 		return status, nil
@@ -303,15 +303,15 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 	case pbm.StatusStarting:
 		for _, rs := range meta.Replsets {
 			if rs.Status == pbm.StatusRunning {
-				status.State = psmdbv1.RestoreStateRunning
+				status.State = ddsv1.RestoreStateRunning
 				return status, nil
 			}
 		}
 	case pbm.StatusError:
-		status.State = psmdbv1.RestoreStateError
+		status.State = ddsv1.RestoreStateError
 		status.Error = meta.Err
 	case pbm.StatusPartlyDone:
-		status.State = psmdbv1.RestoreStateError
+		status.State = ddsv1.RestoreStateError
 		var pbmErr string
 		for _, rs := range meta.Replsets {
 			if rs.Status == pbm.StatusError {
@@ -320,7 +320,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 		}
 		status.Error = pbmErr
 	case pbm.StatusRunning:
-		status.State = psmdbv1.RestoreStateRunning
+		status.State = ddsv1.RestoreStateRunning
 	case pbm.StatusDone:
 		for _, rs := range meta.Replsets {
 			if rs.Status == pbm.StatusDone {
@@ -329,14 +329,14 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 
 			log.Info("Waiting replset restore to finish", "replset", rs.Name, "status", rs.Status)
 
-			status.State = psmdbv1.RestoreStateRunning
+			status.State = ddsv1.RestoreStateRunning
 			return status, nil
 		}
 
-		status.State = psmdbv1.RestoreStateReady
+		status.State = ddsv1.RestoreStateReady
 	}
 
-	if status.State == psmdbv1.RestoreStateReady {
+	if status.State == ddsv1.RestoreStateReady {
 		replsets := cluster.Spec.Replsets
 		if cluster.Spec.Sharding.Enabled {
 			replsets = append(replsets, cluster.Spec.Sharding.ConfigsvrReplSet)
@@ -394,14 +394,14 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 		}
 
 		err := retry.RetryOnConflict(retry.DefaultBackoff, func() error {
-			c := &psmdbv1.PerconaServerMongoDB{}
+			c := &ddsv1.SequoiaDBDDSServer{}
 			err := r.client.Get(ctx, types.NamespacedName{Name: cluster.Name, Namespace: cluster.Namespace}, c)
 			if err != nil {
 				return err
 			}
 
 			orig := c.DeepCopy()
-			c.Annotations[psmdbv1.AnnotationResyncPBM] = "true"
+			c.Annotations[ddsv1.AnnotationResyncPBM] = "true"
 
 			return r.client.Patch(ctx, c, client.MergeFrom(orig))
 		})
@@ -422,7 +422,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcilePhysicalRestore(ctx cont
 // - Appending a volume for backup configuration.
 // - Adjusting the primary container's command, environment variables, and volume mounts for the restore process.
 // It returns an error if there's any issue during the update or if the backup-agent container is not found.
-func (r *ReconcilePerconaServerMongoDBRestore) updateStatefulSetForPhysicalRestore(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB, namespacedName types.NamespacedName) error {
+func (r *ReconcilePerconaServerMongoDBRestore) updateStatefulSetForPhysicalRestore(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer, namespacedName types.NamespacedName) error {
 	log := logf.FromContext(ctx)
 
 	sts := appsv1.StatefulSet{}
@@ -432,13 +432,13 @@ func (r *ReconcilePerconaServerMongoDBRestore) updateStatefulSetForPhysicalResto
 	}
 
 	// Annotating statefulset to stop reconciliation in psmdb_controller
-	sts.Annotations[psmdbv1.AnnotationRestoreInProgress] = "true"
+	sts.Annotations[ddsv1.AnnotationRestoreInProgress] = "true"
 
 	cmd := []string{
 		"bash", "-c",
 		"install -D /usr/bin/pbm /opt/percona/pbm && install -D /usr/bin/pbm-agent /opt/percona/pbm-agent",
 	}
-	pbmInit := psmdb.EntrypointInitContainer(
+	pbmInit := dds.EntrypointInitContainer(
 		cluster,
 		"pbm-init",
 		cluster.Spec.Backup.Image,
@@ -473,7 +473,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) updateStatefulSetForPhysicalResto
 		MountPath: "/etc/pbm/",
 		ReadOnly:  true,
 	})
-	sts.Spec.Template.Spec.Containers[0].Command = []string{"/opt/percona/physical-restore-ps-entry.sh"}
+	sts.Spec.Template.Spec.Containers[0].Command = []string{"/opt/percona/physical-restore-dds-entrypoint.sh"}
 	sts.Spec.Template.Spec.Containers[0].Env = append(sts.Spec.Template.Spec.Containers[0].Env, []corev1.EnvVar{
 		{
 			Name: "PBM_AGENT_MONGODB_USERNAME",
@@ -520,7 +520,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) updateStatefulSetForPhysicalResto
 	return nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) prepareStatefulSetsForPhysicalRestore(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB) error {
+func (r *ReconcilePerconaServerMongoDBRestore) prepareStatefulSetsForPhysicalRestore(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer) error {
 	log := logf.FromContext(ctx)
 
 	replsets := cluster.Spec.Replsets
@@ -537,7 +537,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) prepareStatefulSetsForPhysicalRes
 		if err != nil {
 			return err
 		}
-		_, ok := sts.Annotations[psmdbv1.AnnotationRestoreInProgress]
+		_, ok := sts.Annotations[ddsv1.AnnotationRestoreInProgress]
 		if ok {
 			continue
 		}
@@ -588,7 +588,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) prepareStatefulSetsForPhysicalRes
 				zero := int32(0)
 
 				sts.Spec.Replicas = &zero
-				sts.Annotations[psmdbv1.AnnotationRestoreInProgress] = "true"
+				sts.Annotations[ddsv1.AnnotationRestoreInProgress] = "true"
 
 				return r.client.Patch(ctx, &sts, client.MergeFrom(orig))
 			})
@@ -601,31 +601,31 @@ func (r *ReconcilePerconaServerMongoDBRestore) prepareStatefulSetsForPhysicalRes
 	return nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) getUserCredentials(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB, role psmdbv1.UserRole) (psmdb.Credentials, error) {
-	creds := psmdb.Credentials{}
+func (r *ReconcilePerconaServerMongoDBRestore) getUserCredentials(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer, role ddsv1.UserRole) (dds.Credentials, error) {
+	creds := dds.Credentials{}
 
 	usersSecret := corev1.Secret{}
-	err := r.client.Get(ctx, types.NamespacedName{Name: psmdbv1.UserSecretName(cluster), Namespace: cluster.Namespace}, &usersSecret)
+	err := r.client.Get(ctx, types.NamespacedName{Name: ddsv1.UserSecretName(cluster), Namespace: cluster.Namespace}, &usersSecret)
 	if err != nil {
 		return creds, errors.Wrap(err, "get secret")
 	}
 
 	switch role {
-	case psmdbv1.RoleDatabaseAdmin:
-		creds.Username = string(usersSecret.Data[psmdbv1.EnvMongoDBDatabaseAdminUser])
-		creds.Password = string(usersSecret.Data[psmdbv1.EnvMongoDBDatabaseAdminPassword])
-	case psmdbv1.RoleClusterAdmin:
-		creds.Username = string(usersSecret.Data[psmdbv1.EnvMongoDBClusterAdminUser])
-		creds.Password = string(usersSecret.Data[psmdbv1.EnvMongoDBClusterAdminPassword])
-	case psmdbv1.RoleUserAdmin:
-		creds.Username = string(usersSecret.Data[psmdbv1.EnvMongoDBUserAdminUser])
-		creds.Password = string(usersSecret.Data[psmdbv1.EnvMongoDBUserAdminPassword])
-	case psmdbv1.RoleClusterMonitor:
-		creds.Username = string(usersSecret.Data[psmdbv1.EnvMongoDBClusterMonitorUser])
-		creds.Password = string(usersSecret.Data[psmdbv1.EnvMongoDBClusterMonitorPassword])
-	case psmdbv1.RoleBackup:
-		creds.Username = string(usersSecret.Data[psmdbv1.EnvMongoDBBackupUser])
-		creds.Password = string(usersSecret.Data[psmdbv1.EnvMongoDBBackupPassword])
+	case ddsv1.RoleDatabaseAdmin:
+		creds.Username = string(usersSecret.Data[ddsv1.EnvMongoDBDatabaseAdminUser])
+		creds.Password = string(usersSecret.Data[ddsv1.EnvMongoDBDatabaseAdminPassword])
+	case ddsv1.RoleClusterAdmin:
+		creds.Username = string(usersSecret.Data[ddsv1.EnvMongoDBClusterAdminUser])
+		creds.Password = string(usersSecret.Data[ddsv1.EnvMongoDBClusterAdminPassword])
+	case ddsv1.RoleUserAdmin:
+		creds.Username = string(usersSecret.Data[ddsv1.EnvMongoDBUserAdminUser])
+		creds.Password = string(usersSecret.Data[ddsv1.EnvMongoDBUserAdminPassword])
+	case ddsv1.RoleClusterMonitor:
+		creds.Username = string(usersSecret.Data[ddsv1.EnvMongoDBClusterMonitorUser])
+		creds.Password = string(usersSecret.Data[ddsv1.EnvMongoDBClusterMonitorPassword])
+	case ddsv1.RoleBackup:
+		creds.Username = string(usersSecret.Data[ddsv1.EnvMongoDBBackupUser])
+		creds.Password = string(usersSecret.Data[ddsv1.EnvMongoDBBackupPassword])
 	default:
 		return creds, errors.Errorf("not implemented for role: %s", role)
 	}
@@ -633,15 +633,15 @@ func (r *ReconcilePerconaServerMongoDBRestore) getUserCredentials(ctx context.Co
 	return creds, nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) runMongosh(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB, pod *corev1.Pod, eval string) (*bytes.Buffer, *bytes.Buffer, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) runMongosh(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer, pod *corev1.Pod, eval string) (*bytes.Buffer, *bytes.Buffer, error) {
 	log := logf.FromContext(ctx)
 
 	stdoutBuf := &bytes.Buffer{}
 	stderrBuf := &bytes.Buffer{}
 
-	creds, err := r.getUserCredentials(ctx, cluster, psmdbv1.RoleClusterAdmin)
+	creds, err := r.getUserCredentials(ctx, cluster, ddsv1.RoleClusterAdmin)
 	if err != nil {
-		return stdoutBuf, stderrBuf, errors.Wrapf(err, "get %s credentials", psmdbv1.RoleClusterAdmin)
+		return stdoutBuf, stderrBuf, errors.Wrapf(err, "get %s credentials", ddsv1.RoleClusterAdmin)
 	}
 
 	comp, err := cluster.CompareMongoDBVersion("6.0")
@@ -666,7 +666,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) runMongosh(ctx context.Context, c
 	return stdoutBuf, stderrBuf, nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) prepareReplsetsForPhysicalRestore(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB) error {
+func (r *ReconcilePerconaServerMongoDBRestore) prepareReplsetsForPhysicalRestore(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer) error {
 	log := logf.FromContext(ctx)
 
 	replsets := cluster.Spec.Replsets
@@ -679,7 +679,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) prepareReplsetsForPhysicalRestore
 	for _, rs := range replsets {
 		log.Info("Preparing replset for physical restore", "replset", rs.Name)
 
-		podList, err := psmdb.GetRSPods(ctx, r.client, cluster, rs.Name)
+		podList, err := dds.GetRSPods(ctx, r.client, cluster, rs.Name)
 		if err != nil {
 			return errors.Wrapf(err, "get pods of replset %s", rs.Name)
 		}
@@ -706,7 +706,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) prepareReplsetsForPhysicalRestore
 	return nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) checkIfReplsetsAreReadyForPhysicalRestore(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB) (bool, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) checkIfReplsetsAreReadyForPhysicalRestore(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer) (bool, error) {
 	log := logf.FromContext(ctx)
 
 	replsets := cluster.Spec.Replsets
@@ -739,7 +739,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) checkIfReplsetsAreReadyForPhysica
 	return true, nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) createPBMConfigSecret(ctx context.Context, cr *psmdbv1.PerconaServerMongoDBRestore, cluster *psmdbv1.PerconaServerMongoDB, bcp *psmdbv1.PerconaServerMongoDBBackup) error {
+func (r *ReconcilePerconaServerMongoDBRestore) createPBMConfigSecret(ctx context.Context, cr *ddsv1.PerconaServerMongoDBRestore, cluster *ddsv1.SequoiaDBDDSServer, bcp *ddsv1.PerconaServerMongoDBBackup) error {
 	log := logf.FromContext(ctx)
 
 	secret := corev1.Secret{}
@@ -785,10 +785,10 @@ func (r *ReconcilePerconaServerMongoDBRestore) createPBMConfigSecret(ctx context
 	return nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) getReplsetPods(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB, rs *psmdbv1.ReplsetSpec) (corev1.PodList, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) getReplsetPods(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer, rs *ddsv1.ReplsetSpec) (corev1.PodList, error) {
 	mongodPods := corev1.PodList{}
 
-	set := psmdbv1.MongodLabels(cluster)
+	set := ddsv1.MongodLabels(cluster)
 	set["app.kubernetes.io/replset"] = rs.Name
 
 	err := r.client.List(ctx,
@@ -802,7 +802,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) getReplsetPods(ctx context.Contex
 	return mongodPods, err
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) checkIfStatefulSetsAreReadyForPhysicalRestore(ctx context.Context, cluster *psmdbv1.PerconaServerMongoDB) (bool, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) checkIfStatefulSetsAreReadyForPhysicalRestore(ctx context.Context, cluster *ddsv1.SequoiaDBDDSServer) (bool, error) {
 	replsets := cluster.Spec.Replsets
 	if cluster.Spec.Sharding.Enabled {
 		replsets = append(replsets, cluster.Spec.Sharding.ConfigsvrReplSet)
@@ -817,7 +817,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) checkIfStatefulSetsAreReadyForPhy
 		if err != nil {
 			return false, err
 		}
-		_, ok := sts.Annotations[psmdbv1.AnnotationRestoreInProgress]
+		_, ok := sts.Annotations[ddsv1.AnnotationRestoreInProgress]
 		if !ok {
 			return false, nil
 		}

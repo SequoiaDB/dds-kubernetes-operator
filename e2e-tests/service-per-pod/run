@@ -9,7 +9,7 @@ set_debug
 check_cr_config() {
 	local cluster="$1"
 
-	desc "create first PSMDB cluster $cluster"
+	desc "create first DDS cluster $cluster"
 	apply_cluster $test_dir/conf/$cluster.yml
 
 	desc 'check if all 3 Pods started'
@@ -43,7 +43,7 @@ check_cr_config() {
 	desc 'add service-per-pod lebel and annotation'
 	if [[ $cluster == "node-port-rs0" ]]; then
 		old_node_port=$(kubectl_bin get svc node-port-rs0-0 -o 'jsonpath={.spec.ports[0].nodePort}')
-		kubectl_bin patch psmdb node-port --type=json --patch '[
+		kubectl_bin patch dds node-port --type=json --patch '[
 		{
 			"op": "add",
 			"path": "/spec/replsets/0/expose/serviceAnnotations",
@@ -69,7 +69,7 @@ check_cr_config() {
 		fi
 	fi
 
-	desc "delete PSMDB cluster $cluster"
+	desc "delete DDS cluster $cluster"
 	kubectl_bin delete \
 		-f $test_dir/conf/$cluster.yml
 }

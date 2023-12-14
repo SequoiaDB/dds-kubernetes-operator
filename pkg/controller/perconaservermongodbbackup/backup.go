@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/percona/percona-backup-mongodb/pbm"
-	api "github.com/percona/percona-server-mongodb-operator/pkg/apis/psmdb/v1"
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb/backup"
 	"github.com/pkg/errors"
+	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -26,7 +26,7 @@ type Backup struct {
 	spec api.BackupSpec
 }
 
-func (r *ReconcilePerconaServerMongoDBBackup) newBackup(ctx context.Context, cluster *api.PerconaServerMongoDB) (*Backup, error) {
+func (r *ReconcilePerconaServerMongoDBBackup) newBackup(ctx context.Context, cluster *api.SequoiaDBDDSServer) (*Backup, error) {
 	if cluster == nil {
 		return new(Backup), nil
 	}
@@ -39,7 +39,7 @@ func (r *ReconcilePerconaServerMongoDBBackup) newBackup(ctx context.Context, clu
 }
 
 // Start requests backup on PBM
-func (b *Backup) Start(ctx context.Context, k8sclient client.Client, cluster *api.PerconaServerMongoDB, cr *api.PerconaServerMongoDBBackup) (api.PerconaServerMongoDBBackupStatus, error) {
+func (b *Backup) Start(ctx context.Context, k8sclient client.Client, cluster *api.SequoiaDBDDSServer, cr *api.PerconaServerMongoDBBackup) (api.PerconaServerMongoDBBackupStatus, error) {
 	var status api.PerconaServerMongoDBBackupStatus
 
 	stg, ok := b.spec.Storages[cr.Spec.StorageName]

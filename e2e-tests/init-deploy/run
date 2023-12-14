@@ -6,6 +6,9 @@ test_dir=$(realpath $(dirname $0))
 . ${test_dir}/../functions
 set_debug
 
+full_ver=$(get_mongod_ver_from_image ${IMAGE_DDS})
+mongo_ver=${full_ver:0:3}
+
 max_conn=10
 
 create_infra $namespace
@@ -25,7 +28,7 @@ else
 fi
 
 cluster="some-name-rs0"
-desc "create first PSMDB cluster $cluster"
+desc "create first DDS cluster $cluster"
 apply_cluster $conf_dir/$cluster.yml
 
 desc 'check if all 3 Pods started'
@@ -36,10 +39,10 @@ compare_kubectl statefulset/$cluster
 compare_kubectl service/$cluster
 
 desc 'check if users created'
-compare_mongo_user "userAdmin:userAdmin123456@$cluster.$namespace"
-compare_mongo_user "backup:backup123456@$cluster.$namespace"
-compare_mongo_user "clusterAdmin:clusterAdmin123456@$cluster.$namespace"
-compare_mongo_user "clusterMonitor:clusterMonitor123456@$cluster.$namespace"
+compare_mongo_user "userAdmin:userAdmin123456@$cluster.$namespace" "$mongo_ver"
+compare_mongo_user "backup:backup123456@$cluster.$namespace" "$mongo_ver"
+compare_mongo_user "clusterAdmin:clusterAdmin123456@$cluster.$namespace" "$mongo_ver"
+compare_mongo_user "clusterMonitor:clusterMonitor123456@$cluster.$namespace" "$mongo_ver"
 # check that test user don't have access
 (run_mongo 'db.runCommand({connectionStatus:1,showPrivileges:true})' "test:test@$cluster.$namespace" || :) 2>&1 \
 	| grep 'Authentication failed'
@@ -59,7 +62,7 @@ compare_mongo_cmd "find" "myApp:myPass@$cluster-1.$cluster.$namespace"
 compare_mongo_cmd "find" "myApp:myPass@$cluster-2.$cluster.$namespace"
 
 desc 'check number of connections'
-conn_count=$(run_mongo 'db.serverStatus().connections.current' "clusterAdmin:clusterAdmin123456@$cluster.$namespace" | egrep -v 'I NETWORK|W NETWORK|Error saving history file|Percona Server for MongoDB|connecting to:|Unable to reach primary for set|Implicit session:|versions do not match|bye')
+conn_count=$(run_mongo 'db.serverStatus().connections.current' "clusterAdmin:clusterAdmin123456@$cluster.$namespace" | egrep -v 'I NETWORK|W NETWORK|Error saving history file|Unable to reach primary for set|Implicit session:|versions do not match|bye|DDS|connecting to:|set character set|Implicit session:|MongoDB server version:|Warning:|shell has been deprecated|pcoming release|For installation instructions|docs.mongodb.com|warnings|Access control is not enabled|---|================')
 if [ ${conn_count} -gt ${max_conn} ]; then
 	exit 1
 fi

@@ -16,32 +16,32 @@ package pkg
 
 const (
 	// general
-	EnvServiceName    = "SERVICE_NAME"
-	EnvMongoDBPort    = "MONGODB_PORT"
-	EnvMongoDBIp      = "MONGODB_IP"
-	EnvMongoDBReplset = "MONGODB_REPLSET"
+	EnvServiceName = "SERVICE_NAME"
+	EnvDDSBPort    = "SEQUOIADB_DDS_PORT"
+	EnvDDSIp       = "SEQUOIADB_DDS_IP"
+	EnvDDSReplset  = "SEQUOIADB_DDS_REPLSET"
 
-	// backup user
-	EnvMongoDBBackupUser     = "MONGODB_BACKUP_USER"
-	EnvMongoDBBackupPassword = "MONGODB_BACKUP_PASSWORD"
+	// backup user, not support backup
+	// EnvMongoDBBackupUser     = "SEQUOIADB_DDS_BACKUP_USER"
+	// EnvMongoDBBackupPassword = "SEQUOIADB_DDS_BACKUP_PASSWORD"
 
 	// clusterAdmin user
-	EnvMongoDBClusterAdminUser     = "MONGODB_CLUSTER_ADMIN_USER"
-	EnvMongoDBClusterAdminPassword = "MONGODB_CLUSTER_ADMIN_PASSWORD"
+	EnvDDSClusterAdminUser     = "SEQUOIADB_DDS_CLUSTER_ADMIN_USER"
+	EnvDDSClusterAdminPassword = "SEQUOIADB_DDS_CLUSTER_ADMIN_PASSWORD"
 
 	// clusterMonitor user
-	EnvMongoDBClusterMonitorUser     = "MONGODB_CLUSTER_MONITOR_USER"
-	EnvMongoDBClusterMonitorPassword = "MONGODB_CLUSTER_MONITOR_PASSWORD"
+	EnvMongoDBClusterMonitorUser     = "SEQUOIADB_DDS_CLUSTER_MONITOR_USER"
+	EnvMongoDBClusterMonitorPassword = "SEQUOIADB_DDS_CLUSTER_MONITOR_PASSWORD"
 
 	// userAdmin user
-	EnvMongoDBUserAdminUser     = "MONGODB_USER_ADMIN_USER"
-	EnvMongoDBUserAdminPassword = "MONGODB_USER_ADMIN_PASSWORD"
+	EnvDDSUserAdminUser     = "SEQUOIADB_DDS_USER_ADMIN_USER"
+	EnvDDSUserAdminPassword = "SEQUOIADB_DDS_USER_ADMIN_PASSWORD"
 
 	// mongodb ssl
-	EnvMongoDBNetSSLEnabled    = "MONGODB_NET_SSL_ENABLED"
-	EnvMongoDBNetSSLInsecure   = "MONGODB_NET_SSL_INSECURE"
-	EnvMongoDBNetSSLPEMKeyFile = "MONGODB_NET_SSL_PEM_KEY_FILE"
-	EnvMongoDBNetSSLCAFile     = "MONGODB_NET_SSL_CA_FILE"
+	EnvDDSNetSSLEnabled    = "SEQUOIADB_DDS_NET_SSL_ENABLED"
+	EnvDDSNetSSLInsecure   = "SEQUOIADB_DDS_NET_SSL_INSECURE"
+	EnvDDSNetSSLPEMKeyFile = "SEQUOIADB_DDS_NET_SSL_PEM_KEY_FILE"
+	EnvDDSNetSSLCAFile     = "SEQUOIADB_DDS_NET_SSL_CA_FILE"
 
 	// replset init
 	EnvInitInitiateDelay       = "INIT_INITIATE_DELAY"

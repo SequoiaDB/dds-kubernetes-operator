@@ -1,20 +1,20 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: psmdb-client
+  name: dds-client
 spec:
   replicas: 1
   selector:
     matchLabels:
-      name: psmdb-client
+      name: dds-client
   template:
     metadata:
       labels:
-        name: psmdb-client
+        name: dds-client
     spec:
       containers:
-        - name: psmdb-client
-          image: percona/percona-server-mongodb:4.4
+        - name: dds-client
+          image: sequoiadb/sequoiadb-dds:latest
           imagePullPolicy: Always
           command:
           - sleep

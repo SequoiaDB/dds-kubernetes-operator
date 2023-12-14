@@ -1,5 +1,5 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: one-pod
 spec:
@@ -9,10 +9,6 @@ spec:
   allowUnsafeConfigurations: true
   secrets:
     users: some-users
-  pmm:
-    enabled: false
-    image: -pmm
-    serverHost: monitoring-service
   replsets:
   - name: rs0
     size: 1
@@ -20,7 +16,6 @@ spec:
       systemLog:
         verbosity: 1
       security:
-        redactClientLogData: false
         enableEncryption: false
       setParameter:
         ttlMonitorSleepSecs: 60
@@ -71,15 +66,3 @@ spec:
         resources:
           requests:
             storage: 3Gi
-  backup:
-    enabled: true
-    image: perconalab/percona-server-mongodb-operator:9.9.9-backup
-    storages:
-      minio:
-        type: s3
-        s3:
-          bucket: operator-testing
-          credentialsSecret: minio-secret
-          region: us-east-1
-          endpointUrl: http://minio-service:9000/
-          insecureSkipTLSVerify: false

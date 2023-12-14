@@ -6,14 +6,14 @@ metadata:
   labels:
     app.kubernetes.io/component: cfg
     app.kubernetes.io/instance: some-name
-    app.kubernetes.io/managed-by: percona-server-mongodb-operator
-    app.kubernetes.io/name: percona-server-mongodb
-    app.kubernetes.io/part-of: percona-server-mongodb
+    app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+    app.kubernetes.io/name: sequoiadb-dds
+    app.kubernetes.io/part-of: sequoiadb-dds
     app.kubernetes.io/replset: cfg
   name: some-name-cfg
   ownerReferences:
     - controller: true
-      kind: PerconaServerMongoDB
+      kind: SequoiaDBDDSServer
       name: some-name
 spec:
   podManagementPolicy: OrderedReady
@@ -23,9 +23,9 @@ spec:
     matchLabels:
       app.kubernetes.io/component: cfg
       app.kubernetes.io/instance: some-name
-      app.kubernetes.io/managed-by: percona-server-mongodb-operator
-      app.kubernetes.io/name: percona-server-mongodb
-      app.kubernetes.io/part-of: percona-server-mongodb
+      app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+      app.kubernetes.io/name: sequoiadb-dds
+      app.kubernetes.io/part-of: sequoiadb-dds
       app.kubernetes.io/replset: cfg
   serviceName: some-name-cfg
   template:
@@ -34,9 +34,9 @@ spec:
       labels:
         app.kubernetes.io/component: cfg
         app.kubernetes.io/instance: some-name
-        app.kubernetes.io/managed-by: percona-server-mongodb-operator
-        app.kubernetes.io/name: percona-server-mongodb
-        app.kubernetes.io/part-of: percona-server-mongodb
+        app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+        app.kubernetes.io/name: sequoiadb-dds
+        app.kubernetes.io/part-of: sequoiadb-dds
         app.kubernetes.io/replset: cfg
     spec:
       affinity:
@@ -46,9 +46,9 @@ spec:
                 matchLabels:
                   app.kubernetes.io/component: cfg
                   app.kubernetes.io/instance: some-name
-                  app.kubernetes.io/managed-by: percona-server-mongodb-operator
-                  app.kubernetes.io/name: percona-server-mongodb
-                  app.kubernetes.io/part-of: percona-server-mongodb
+                  app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+                  app.kubernetes.io/name: sequoiadb-dds
+                  app.kubernetes.io/part-of: sequoiadb-dds
                   app.kubernetes.io/replset: cfg
               topologyKey: kubernetes.io/hostname
       containers:
@@ -64,16 +64,16 @@ spec:
             - --clusterAuthMode=x509
             - --configsvr
             - --enableEncryption
-            - --encryptionKeyFile=/etc/mongodb-encryption/encryption-key
+            - --encryptionKeyFile=/etc/dds-encryption/encryption-key
             - --wiredTigerIndexPrefixCompression=true
           command:
-            - /opt/percona/ps-entry.sh
+            - /opt/dds/dds-entrypoint.sh
           env:
             - name: SERVICE_NAME
               value: some-name
-            - name: MONGODB_PORT
+            - name: SEQUOIADB_DDS_PORT
               value: "27017"
-            - name: MONGODB_REPLSET
+            - name: SEQUOIADB_DDS_REPLSET
               value: cfg
           envFrom:
             - secretRef:
@@ -83,13 +83,13 @@ spec:
           livenessProbe:
             exec:
               command:
-                - /opt/percona/mongodb-healthcheck
+                - /opt/dds/dds-healthcheck
                 - k8s
                 - liveness
                 - --ssl
                 - --sslInsecure
                 - --sslCAFile
-                - /etc/mongodb-ssl/ca.crt
+                - /etc/dds-ssl/ca.crt
                 - --sslPEMKeyFile
                 - /tmp/tls.pem
                 - --startupDelaySeconds
@@ -107,7 +107,7 @@ spec:
           readinessProbe:
             exec:
               command:
-                - /opt/percona/mongodb-healthcheck
+                - /opt/dds/dds-healthcheck
                 - k8s
                 - readiness
                 - --component
@@ -124,20 +124,20 @@ spec:
           terminationMessagePolicy: File
           volumeMounts:
             - mountPath: /data/db
-              name: mongod-data
-            - mountPath: /etc/mongodb-secrets
-              name: some-name-mongodb-keyfile
+              name: dds-data
+            - mountPath: /etc/dds-secrets
+              name: some-name-dds-keyfile
               readOnly: true
-            - mountPath: /etc/mongodb-ssl
+            - mountPath: /etc/dds-ssl
               name: ssl
               readOnly: true
-            - mountPath: /etc/mongodb-ssl-internal
+            - mountPath: /etc/dds-ssl-internal
               name: ssl-internal
               readOnly: true
-            - mountPath: /opt/percona
+            - mountPath: /opt/dds
               name: bin
-            - mountPath: /etc/mongodb-encryption
-              name: some-name-mongodb-encryption-key
+            - mountPath: /etc/dds-encryption
+              name: some-name-dds-encryption-key
               readOnly: true
             - mountPath: /etc/users-secret
               name: users-secret-file
@@ -157,14 +157,14 @@ spec:
         - command:
             - /init-entrypoint.sh
           imagePullPolicy: Always
-          name: mongo-init
+          name: dds-init
           resources: {}
           terminationMessagePath: /dev/termination-log
           terminationMessagePolicy: File
           volumeMounts:
             - mountPath: /data/db
-              name: mongod-data
-            - mountPath: /opt/percona
+              name: dds-data
+            - mountPath: /opt/dds
               name: bin
       restartPolicy: Always
       schedulerName: default-scheduler
@@ -173,18 +173,18 @@ spec:
       serviceAccountName: default
       terminationGracePeriodSeconds: 60
       volumes:
-        - name: some-name-mongodb-keyfile
+        - name: some-name-dds-keyfile
           secret:
             defaultMode: 288
             optional: false
-            secretName: some-name-mongodb-keyfile
+            secretName: some-name-dds-keyfile
         - emptyDir: {}
           name: bin
-        - name: some-name-mongodb-encryption-key
+        - name: some-name-dds-encryption-key
           secret:
             defaultMode: 288
             optional: false
-            secretName: some-name-mongodb-encryption-key
+            secretName: some-name-dds-encryption-key
         - name: ssl
           secret:
             defaultMode: 288
@@ -205,7 +205,7 @@ spec:
     type: RollingUpdate
   volumeClaimTemplates:
     - metadata:
-        name: mongod-data
+        name: dds-data
       spec:
         accessModes:
           - ReadWriteOnce

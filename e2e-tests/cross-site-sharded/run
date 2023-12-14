@@ -6,7 +6,7 @@ test_dir=$(realpath "$(dirname "$0")")
 . "${test_dir}/../functions"
 set_debug
 
-FULL_VER=$(get_mongod_ver_from_image ${IMAGE_MONGOD})
+FULL_VER=$(get_mongod_ver_from_image ${IMAGE_DDS})
 MONGO_VER=${FULL_VER:0:3}
 unset OPERATOR_NS
 
@@ -21,7 +21,7 @@ kubectl_bin apply \
 	-f "$conf_dir/client.yml" \
 	-f "$test_dir/conf/secrets.yml"
 
-desc "create main PSMDB cluster $main_cluster."
+desc "create main DDS cluster $main_cluster."
 apply_cluster "$test_dir/conf/$main_cluster.yml"
 
 desc 'check if all 3 Pods started'
@@ -116,7 +116,7 @@ kubectl_bin get secret ${main_cluster}-ssl -o yaml -n ${namespace} \
 
 sleep 30
 
-desc "create replica PSMDB cluster $cluster"
+desc "create replica DDS cluster $cluster"
 apply_cluster "$test_dir/conf/${replica_cluster}.yml"
 sleep 300
 
@@ -132,7 +132,7 @@ replica_rs1_2_endpoint=$(get_service_ip cross-site-sharded-replica-rs1-2 'rs1')
 
 kubectl_bin config set-context $(kubectl_bin config current-context) --namespace="$namespace"
 
-kubectl_bin patch psmdb ${main_cluster} --type=merge --patch '{
+kubectl_bin patch dds ${main_cluster} --type=merge --patch '{
 			"spec": {"replsets":[
 			  {"affinity":{"antiAffinityTopologyKey": "none"},"arbiter":{"affinity":{"antiAffinityTopologyKey": "none"},"enabled":false,"size":1},"expose":{"enabled":true,"exposeType":"ClusterIp"},"externalNodes":[{"host":"'${replica_rs0_0_endpoint}'","priority":0,"votes":0},{"host":"'${replica_rs0_1_endpoint}'","port":27017,"priority":1,"votes":1},{"host":"'${replica_rs0_2_endpoint}'", "port":27017,"priority":1,"votes":1}],"name":"rs0","nonvoting":{"affinity":{"antiAffinityTopologyKey":"none"},"enabled":false,"podDisruptionBudget":{"maxUnavailable":1},"resources":{"limits":{"cpu":"300m","memory":"0.5G"},"requests":{"cpu":"300m","memory":"0.5G"}},"size":3,"volumeSpec":{"persistentVolumeClaim":{"resources":{"requests":{"storage":"1Gi"}}}}},"podDisruptionBudget":{"maxUnavailable":1},"resources":{"limits":{"cpu":"300m","memory":"0.5G"},"requests":{"cpu":"300m","memory":"0.5G"}},"size":3,"volumeSpec":{"persistentVolumeClaim":{"resources":{"requests":{"storage":"3Gi"}}}}},
 			  {"affinity":{"antiAffinityTopologyKey": "none"},"arbiter":{"affinity":{"antiAffinityTopologyKey": "none"},"enabled":false,"size":1},"expose":{"enabled":true,"exposeType":"ClusterIp"},"externalNodes":[{"host":"'${replica_rs1_0_endpoint}'","priority":0,"votes":0},{"host":"'${replica_rs1_1_endpoint}'","port":27017,"priority":1,"votes":1},{"host":"'${replica_rs1_2_endpoint}'", "port":27017,"priority":1,"votes":1}],"name":"rs1","nonvoting":{"affinity":{"antiAffinityTopologyKey":"none"},"enabled":false,"podDisruptionBudget":{"maxUnavailable":1},"resources":{"limits":{"cpu":"300m","memory":"0.5G"},"requests":{"cpu":"300m","memory":"0.5G"}},"size":3,"volumeSpec":{"persistentVolumeClaim":{"resources":{"requests":{"storage":"1Gi"}}}}},"podDisruptionBudget":{"maxUnavailable":1},"resources":{"limits":{"cpu":"300m","memory":"0.5G"},"requests":{"cpu":"300m","memory":"0.5G"}},"size":3,"volumeSpec":{"persistentVolumeClaim":{"resources":{"requests":{"storage":"3Gi"}}}}}
@@ -165,7 +165,7 @@ compare_mongos_cmd "find" "myApp:myPass@$main_cluster-mongos.$namespace"
 
 desc 'test failover'
 kubectl_bin config set-context $(kubectl_bin config current-context) --namespace="$namespace"
-kubectl_bin delete psmdb $main_cluster
+kubectl_bin delete dds $main_cluster
 sleep 60
 
 desc 'run disaster recovery script for replset: cfg'
@@ -179,7 +179,7 @@ run_script_mongos "${test_dir}/disaster_recovery.js" "clusterAdmin:clusterAdmin1
 
 desc 'make replica cluster managed'
 kubectl_bin config set-context $(kubectl_bin config current-context) --namespace="$replica_namespace"
-kubectl_bin patch psmdb ${replica_cluster} --type=merge --patch '{"spec":{"unmanaged": false}}'
+kubectl_bin patch dds ${replica_cluster} --type=merge --patch '{"spec":{"unmanaged": false}}'
 sleep 120
 
 desc "check failover status"

@@ -6,12 +6,12 @@ test_dir=$(realpath $(dirname $0))
 . ${test_dir}/../functions
 set_debug
 
-spinup_psmdb() {
+spinup_dds() {
 	local cluster=$1
 	local config=$2
 	local size="${3:-3}"
 
-	desc "create first PSMDB cluster $cluster"
+	desc "create first DDS cluster $cluster"
 	apply_cluster $config
 
 	desc 'check if Pod is started'
@@ -44,7 +44,7 @@ main() {
 		-f $conf_dir/secrets.yml
 
 	desc "check non-voting members"
-	spinup_psmdb "$cluster" "$test_dir/conf/$cluster.yml"
+	spinup_dds "$cluster" "$test_dir/conf/$cluster.yml"
 
 	destroy $namespace
 

@@ -15,6 +15,6 @@
 package k8s
 
 const (
-	DefaultNamespace = "psmdb"
+	DefaultNamespace = "dds"
 	DefaultInitDelay = "0s"
 )

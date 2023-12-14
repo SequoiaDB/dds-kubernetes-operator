@@ -1,5 +1,5 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: some-name
 spec:
@@ -8,12 +8,6 @@ spec:
   imagePullPolicy: Always
   multiCluster:
     enabled: false
-  backup:
-    enabled: false
-    image: perconalab/percona-server-mongodb-operator:1.1.0-backup
-    storages:
-    tasks:
-    runtimeClassName: container-rc
   sharding:
     enabled: true
 
@@ -76,7 +70,6 @@ spec:
           slowOpThresholdMs: 100
         security:
           enableEncryption: true
-          redactClientLogData: false
         setParameter:
           ttlMonitorSleepSecs: 60
           wiredTigerConcurrentReadTransactions: 128

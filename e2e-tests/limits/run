@@ -9,7 +9,7 @@ set_debug
 check_cr_config() {
 	local cluster="$1"
 
-	desc "create PSMDB cluster $cluster"
+	desc "create DDS cluster $cluster"
 	apply_cluster $test_dir/conf/$cluster.yml
 
 	desc 'check if at least 1 Pod started'
@@ -29,7 +29,7 @@ check_cr_config() {
 	desc 'check if statefulset created with expected config'
 	compare_kubectl statefulset/$cluster "-increased"
 
-	desc "delete PSMDB cluster $cluster"
+	desc "delete DDS cluster $cluster"
 	kubectl_bin delete \
 		-f $test_dir/conf/$cluster.yml
 }
@@ -37,14 +37,14 @@ check_cr_config() {
 no_storage() {
 	local cluster="no-storage-rs0"
 
-	desc "create PSMDB cluster $cluster"
+	desc "create DDS cluster $cluster"
 	apply_cluster $test_dir/conf/$cluster.yml
 	sleep 20
 
 	kubectl_bin logs ${OPERATOR_NS:+-n $OPERATOR_NS} $(get_operator_pod) \
 		| grep "volumeSpec should be specified"
 
-	desc "delete PSMDB cluster $cluster"
+	desc "delete DDS cluster $cluster"
 	kubectl_bin delete \
 		-f $test_dir/conf/$cluster.yml
 }

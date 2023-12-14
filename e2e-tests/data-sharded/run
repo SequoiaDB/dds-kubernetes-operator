@@ -10,8 +10,8 @@ check_rs_proper_component_deletion() {
 	local cluster="$1"
 	local rs_name="$2"
 
-	rs_idx=$(kubectl_bin get psmdb ${cluster} -ojson | jq --arg RS $rs_name '.spec.replsets | map(.name == $RS) | index(true)')
-	kubectl_bin patch psmdb ${cluster} --type=json -p="[{'op': 'remove', 'path': '/spec/replsets/$rs_idx'}]"
+	rs_idx=$(kubectl_bin get dds ${cluster} -ojson | jq --arg RS $rs_name '.spec.replsets | map(.name == $RS) | index(true)')
+	kubectl_bin patch dds ${cluster} --type=json -p="[{'op': 'remove', 'path': '/spec/replsets/$rs_idx'}]"
 
 	echo -n "Deleting replset $rs_name"
 	until [[ $(kubectl_bin get sts -l app.kubernetes.io/instance=${cluster},app.kubernetes.io/replset=${rs_name} -ojson | jq '.items | length') -eq 0 ]]; do
@@ -29,11 +29,14 @@ check_rs_proper_component_deletion() {
 }
 
 main() {
-	if [[ ${IMAGE_MONGOD} == *"percona-server-mongodb-operator"* ]]; then
-		MONGO_VER=$(echo -n "${IMAGE_MONGOD}" | $sed -r 's/.*([0-9].[0-9])$/\1/')
-	else
-		MONGO_VER=$(echo -n "${IMAGE_MONGOD}" | $sed -r 's/.*:([0-9]+\.[0-9]+).*$/\1/')
-	fi
+	# if [[ ${IMAGE_DDS} == *"sequoiadb/sequoiadb-dds-kubernetes-operator"* ]]; then
+	# 	MONGO_VER=$(echo -n "${IMAGE_DDS}" | $sed -r 's/.*([0-9].[0-9])$/\1/')
+	# else
+	# 	MONGO_VER=$(echo -n "${IMAGE_DDS}" | $sed -r 's/.*:([0-9]+\.[0-9]+).*$/\1/')
+	# fi
+
+	FULL_VER=$(get_mongod_ver_from_image ${IMAGE_DDS})
+	MONGO_VER=${FULL_VER:0:3}
 
 	deploy_cert_manager
 	create_infra "$namespace"
@@ -43,7 +46,7 @@ main() {
 	kubectl_bin apply -f "$conf_dir/client_with_tls.yml"
 
 	cluster="some-name"
-	desc "create first PSMDB cluster $cluster"
+	desc "create first DDS cluster $cluster"
 	apply_cluster "$test_dir/conf/$cluster.yml"
 
 	desc 'check if all Pods started'
@@ -57,31 +60,31 @@ main() {
 	run_mongos \
 		'db.createUser({user:"user",pwd:"pass",roles:[{db:"app",role:"readWrite"}]})' \
 		"userAdmin:userAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls"
+		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 	sleep 2
 
 	desc 'set chunk size to 32 MB'
 	run_mongos \
 		"use config\n db.settings.save( { _id:\"chunksize\", value: 32 } )" \
 		"clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls"
+		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 	sleep 2
 
 	desc 'write data'
 	run_script_mongos "${test_dir}/data.js" "user:pass@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls"
+		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 
 	desc 'shard collection'
 	run_mongos \
 		'sh.enableSharding("app")' \
 		"clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls"
+		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 	sleep 2
 
 	run_mongos \
 		'sh.shardCollection("app.city", { _id: 1 } )' \
 		"clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls"
+		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 	sleep 120
 
 	desc 'check chunks'
@@ -95,7 +98,7 @@ main() {
 			"user:pass@$cluster-mongos.$namespace" \
 			'' \
 			'' \
-			"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls" \
+			"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls" \
 			| grep "switched to db app" -A 1 | grep -v "switched to db app")
 	fi
 
@@ -104,7 +107,7 @@ main() {
 		out=$(run_mongos \
 			"use config\n db.chunks.count({\"${chunks_param1}\": ${chunks_param2}, \"shard\": \"$i\"})" \
 			"clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-			"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls" \
+			"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls" \
 			| grep "switched to db config" -A 1 | grep -v "switched to db config")
 
 		desc "$i has $out chunks"
@@ -123,7 +126,7 @@ main() {
 	res=$(run_mongos \
 		"use app\n db.dropDatabase()" \
 		"clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
-		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/mongodb-ssl/ca.crt --tls")
+		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls")
 	if ! echo $res | grep -q '"ok" : 1'; then
 		echo "app database not dropped. Exiting.."
 		exit 1

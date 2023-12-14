@@ -1,16 +1,11 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: no-requests-no-limits
 spec:
   #platform: openshift
   image:
   imagePullPolicy: Always
-  backup:
-    enabled: false
-    image: perconalab/percona-server-mongodb-operator:0.4.0-backup
-#    storages:
-#    tasks:
   replsets:
   - name: rs0
     volumeSpec:
@@ -25,7 +20,6 @@ spec:
         slowOpThresholdMs: 100
       security:
         enableEncryption: true
-        redactClientLogData: false
       setParameter:
         ttlMonitorSleepSecs: 60
         wiredTigerConcurrentReadTransactions: 128

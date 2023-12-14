@@ -39,11 +39,11 @@ function test_single_replset() {
 	## Case 3: Delete cluster and recreate
 
 	desc 'delete cluster and recreate'
-	kubectl delete psmdb "${cluster}"
+	kubectl delete dds "${cluster}"
 
 	set +e
-	echo -n "waiting for psmdb/${cluster} to be deleted"
-	until ! kubectl get psmdb "${cluster}"; do
+	echo -n "waiting for dds/${cluster} to be deleted"
+	until ! kubectl get dds "${cluster}"; do
 		echo -n "."
 		sleep 1
 	done
@@ -53,7 +53,7 @@ function test_single_replset() {
 	wait_for_running "${cluster}-rs0" 3
 	wait_cluster_consistency ${cluster}
 
-	kubectl delete psmdb ${cluster}
+	kubectl delete dds ${cluster}
 	kubectl delete pvc --all
 }
 
@@ -83,11 +83,11 @@ function test_exposed_single_replset() {
 	## Case 3: Delete cluster and recreate
 
 	desc 'delete cluster and recreate'
-	kubectl delete psmdb "${cluster}"
+	kubectl delete dds "${cluster}"
 
 	set +e
-	echo -n "waiting for psmdb/${cluster} to be deleted"
-	until ! kubectl get psmdb "${cluster}"; do
+	echo -n "waiting for dds/${cluster} to be deleted"
+	until ! kubectl get dds "${cluster}"; do
 		echo -n "."
 		sleep 1
 	done
@@ -97,7 +97,7 @@ function test_exposed_single_replset() {
 	wait_for_running "${cluster}-rs0" 3
 	wait_cluster_consistency ${cluster}
 
-	kubectl delete psmdb ${cluster}
+	kubectl delete dds ${cluster}
 	kubectl delete pvc --all
 }
 
@@ -152,7 +152,7 @@ function test_exposed_sharded_cluster() {
 	## Case 3: Expose and delete cluster then recreate
 	desc 'expose and delete cluster then recreate'
 
-	kubectl_bin patch psmdb ${cluster} --type=json --patch '[
+	kubectl_bin patch dds ${cluster} --type=json --patch '[
 		{
 			"op": "replace",
 			"path": "/spec/replsets/0/expose",
@@ -170,11 +170,11 @@ function test_exposed_sharded_cluster() {
 			}
 		},
 	]'
-	kubectl delete psmdb "${cluster}"
+	kubectl delete dds "${cluster}"
 
 	set +e
-	echo -n "waiting for psmdb/${cluster} to be deleted"
-	until ! kubectl get psmdb "${cluster}"; do
+	echo -n "waiting for dds/${cluster} to be deleted"
+	until ! kubectl get dds "${cluster}"; do
 		echo -n "."
 		sleep 1
 	done
@@ -186,7 +186,7 @@ function test_exposed_sharded_cluster() {
 	wait_for_running "${cluster}-cfg" 3
 	wait_cluster_consistency ${cluster}
 
-	kubectl delete psmdb ${cluster}
+	kubectl delete dds ${cluster}
 	kubectl delete pvc --all
 }
 

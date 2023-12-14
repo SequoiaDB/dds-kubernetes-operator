@@ -12,7 +12,7 @@ check_balancer() {
 
 	local balancer_running
 	balancer_running=$(run_mongos 'db.adminCommand({balancerStatus: 1}).mode' "clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" \
-		| grep -E -v "Percona Server for MongoDB|connecting to:|Implicit session:|versions do not match|Error saving history file:|bye")
+		| grep -E -v "|Implicit session:|versions do not match|Error saving history file:|bye|$SIKP_DDS_SHELL_MSG")
 
 	if [[ $balancer_running != "$expected" ]]; then
 		echo "Unexpected output from \"db.adminCommand({balancerStatus: 1}).mode\": $balancer_running"
@@ -24,7 +24,7 @@ check_balancer() {
 main() {
 	create_infra "$namespace"
 
-	desc 'create first PSMDB cluster'
+	desc 'create first DDS cluster'
 	cluster="some-name"
 	kubectl_bin apply \
 		-f "$conf_dir/secrets.yml" \
@@ -48,12 +48,12 @@ main() {
 	check_balancer "full"
 
 	desc 'disabling balancer'
-	kubectl patch psmdb some-name --type=merge -p '{"spec":{"sharding":{"balancer":{"enabled":false}}}}'
+	kubectl patch dds some-name --type=merge -p '{"spec":{"sharding":{"balancer":{"enabled":false}}}}'
 	sleep 20
 	check_balancer "off"
 
 	desc 'enabling balancer'
-	kubectl patch psmdb some-name --type=merge -p '{"spec":{"sharding":{"balancer":{"enabled":true}}}}'
+	kubectl patch dds some-name --type=merge -p '{"spec":{"sharding":{"balancer":{"enabled":true}}}}'
 	sleep 20
 	check_balancer "full"
 

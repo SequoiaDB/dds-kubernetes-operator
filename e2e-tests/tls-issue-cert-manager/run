@@ -51,7 +51,7 @@ check_secret_data_key() {
 deploy_cmctl() {
 	local service_account="cmctl"
 
-	$sed -e "s/percona-server-mongodb-operator/$service_account/g" "${src_dir}/deploy/rbac.yaml" \
+	$sed -e "s/sequoiadb-dds-kubernetes-operator/$service_account/g" "${src_dir}/deploy/rbac.yaml" \
 		| yq '(select(.rules).rules[] | select(contains({"apiGroups": ["cert-manager.io"]}))).resources += "certificates/status"' \
 		| kubectl_bin apply -f -
 	kubectl_bin apply -f "$conf_dir/cmctl.yml"
@@ -67,7 +67,7 @@ main() {
 	deploy_cmctl
 
 	cluster="some-name"
-	desc "create first PSMDB cluster $cluster"
+	desc "create first DDS cluster $cluster"
 	apply_cluster "$test_dir/conf/$cluster.yml"
 
 	desc 'check if all Pods started'
@@ -79,10 +79,10 @@ main() {
 	check_tls_secret "$cluster-ssl"
 
 	desc 'check if CA issuer created'
-	compare_kubectl issuer/$cluster-psmdb-ca-issuer
+	compare_kubectl issuer/$cluster-dds-ca-issuer
 
 	desc 'check if issuer created'
-	compare_kubectl issuer/$cluster-psmdb-issuer
+	compare_kubectl issuer/$cluster-dds-issuer
 
 	desc 'check if certificate issued'
 	compare_kubectl certificate/$cluster-ssl
@@ -103,10 +103,10 @@ main() {
 	wait_for_running $cluster-mongos 3
 
 	desc 'check if CA issuer created'
-	compare_kubectl issuer/$cluster-psmdb-ca-issuer
+	compare_kubectl issuer/$cluster-dds-ca-issuer
 
 	desc 'check if issuer created'
-	compare_kubectl issuer/$cluster-psmdb-issuer
+	compare_kubectl issuer/$cluster-dds-issuer
 
 	desc 'check if certificate issued'
 	compare_kubectl certificate/$cluster-ssl

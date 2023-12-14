@@ -1,7 +1,7 @@
 package apis
 
 import (
-	v1 "github.com/percona/percona-server-mongodb-operator/pkg/apis/psmdb/v1"
+	v1 "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
 )
 
 func init() {

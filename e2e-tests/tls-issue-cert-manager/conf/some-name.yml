@@ -1,13 +1,11 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: some-name
 spec:
   #platform: openshift
   image:
   imagePullPolicy: Always
-  backup:
-    enabled: false
   replsets:
   - name: rs0
     affinity:

@@ -9,7 +9,7 @@ import (
 	k8sversion "k8s.io/apimachinery/pkg/version"
 	"k8s.io/client-go/rest"
 
-	"github.com/percona/percona-server-mongodb-operator/clientcmd"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/clientcmd"
 )
 
 type Platform string

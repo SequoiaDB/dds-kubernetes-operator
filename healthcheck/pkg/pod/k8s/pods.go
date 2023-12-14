@@ -19,8 +19,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/pkg"
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/pkg/pod"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/pod"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 )
@@ -33,16 +33,16 @@ const (
 func getPodReplsetName(pod *corev1.Pod) (string, error) {
 	for _, container := range pod.Spec.Containers {
 		for _, env := range container.Env {
-			if env.Name == pkg.EnvMongoDBReplset {
+			if env.Name == pkg.EnvDDSReplset {
 				return env.Value, nil
 			}
 		}
 	}
-	return "", errors.New("could not find mongodb replset name")
+	return "", errors.New("could not find sequiadb-dds replset name")
 }
 
 // CustomResourceState represents the state of a single
-// Kubernetes CR for PSMDB
+// Kubernetes CR for DDS
 type CustomResourceState struct {
 	Name           string
 	Pods           []corev1.Pod
@@ -103,14 +103,14 @@ func (p *Pods) URL() string {
 	return "tcp://" + host + ":" + port
 }
 
-// Delete deletes the state of a single PSMDB CR
+// Delete deletes the state of a single DDS CR
 func (p *Pods) Delete(crState *CustomResourceState) {
 	p.Lock()
 	defer p.Unlock()
 	delete(p.crs, crState.Name)
 }
 
-// Update updates the state of a single PSMDB CR
+// Update updates the state of a single DDS CR
 func (p *Pods) Update(crState *CustomResourceState) {
 	p.Lock()
 	defer p.Unlock()

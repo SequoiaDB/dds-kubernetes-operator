@@ -15,7 +15,7 @@
 package pod
 
 import (
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/pkg/db"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/db"
 )
 
 type TaskType string

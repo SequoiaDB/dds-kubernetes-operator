@@ -33,18 +33,18 @@ if [ "$primary" == "$cluster-rs0-0" ]; then
 	exit 1
 fi
 
-kubectl_bin delete psmdb $cluster --wait=false
+kubectl_bin delete dds $cluster --wait=false
 
 desc "Wait for delete cluster $cluster"
-wait_for_delete psmdb/$cluster 180
+wait_for_delete dds/$cluster 180
 
 desc "Wait for delete PVCs"
-wait_for_delete pvc/mongod-data-$cluster-cfg-0
-wait_for_delete pvc/mongod-data-$cluster-cfg-1
-wait_for_delete pvc/mongod-data-$cluster-cfg-2
-wait_for_delete pvc/mongod-data-$cluster-rs0-0
-wait_for_delete pvc/mongod-data-$cluster-rs0-1
-wait_for_delete pvc/mongod-data-$cluster-rs0-2
+wait_for_delete pvc/dds-data-$cluster-cfg-0
+wait_for_delete pvc/dds-data-$cluster-cfg-1
+wait_for_delete pvc/dds-data-$cluster-cfg-2
+wait_for_delete pvc/dds-data-$cluster-rs0-0
+wait_for_delete pvc/dds-data-$cluster-rs0-1
+wait_for_delete pvc/dds-data-$cluster-rs0-2
 
 desc "Test passed"
 destroy "$namespace"
