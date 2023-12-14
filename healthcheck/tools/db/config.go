@@ -19,9 +19,9 @@ import (
 	"time"
 
 	"github.com/alecthomas/kingpin"
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/pkg"
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb/mongo"
 	"github.com/pkg/errors"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
 )
 
 var (
@@ -40,7 +40,7 @@ type Config struct {
 func getDefaultMongoDBAddress() string {
 	hostname := DefaultMongoDBHost
 
-	mongodbPort := os.Getenv(pkg.EnvMongoDBPort)
+	mongodbPort := os.Getenv(pkg.EnvDDSBPort)
 	if mongodbPort != "" {
 		return hostname + ":" + mongodbPort
 	}
@@ -51,18 +51,18 @@ func NewConfig(app *kingpin.Application, envUser string, envPassword string) (*C
 	conf := &Config{}
 	app.Flag(
 		"address",
-		"mongodb server address (hostname:port), defaults to '$TASK_NAME.$FRAMEWORK_HOST:$MONGODB_PORT' if the env vars are available and SSL is used, if not the default is '"+DefaultMongoDBHost+":"+DefaultMongoDBPort+"'",
+		"sequoiadb-dds address (hostname:port), defaults to '$TASK_NAME.$FRAMEWORK_HOST:$SEQUOIADB_DDS_PORT' if the env vars are available and SSL is used, if not the default is '"+DefaultMongoDBHost+":"+DefaultMongoDBPort+"'",
 	).Default(getDefaultMongoDBAddress()).StringsVar(&conf.Hosts)
 	app.Flag(
 		"replset",
-		"mongodb replica set name, overridden by env var "+pkg.EnvMongoDBReplset,
-	).Envar(pkg.EnvMongoDBReplset).StringVar(&conf.ReplSetName)
+		"sequoiadb-dds replica set name, overridden by env var "+pkg.EnvDDSReplset,
+	).Envar(pkg.EnvDDSReplset).StringVar(&conf.ReplSetName)
 	app.Flag(
 		"username",
-		"mongodb auth username, this flag or env var "+envUser+" is required",
+		"sequoiadb-dds auth username, this flag or env var "+envUser+" is required",
 	).Envar(envUser).Required().StringVar(&conf.Username)
 
-	pwdFile := "/etc/users-secret/MONGODB_CLUSTER_MONITOR_PASSWORD"
+	pwdFile := "/etc/users-secret/SEQUOIADB_DDS_CLUSTER_MONITOR_PASSWORD"
 	if _, err := os.Stat(pwdFile); err == nil {
 		pass, err := os.ReadFile(pwdFile)
 		if err != nil {
@@ -73,7 +73,7 @@ func NewConfig(app *kingpin.Application, envUser string, envPassword string) (*C
 	} else if os.IsNotExist(err) {
 		app.Flag(
 			"password",
-			"mongodb auth password, this flag or env var "+envPassword+" is required",
+			"sequoiadb-dds auth password, this flag or env var "+envPassword+" is required",
 		).Envar(envPassword).Required().StringVar(&conf.Password)
 	} else {
 		return nil, errors.Wrap(err, "failed to get password")
@@ -82,20 +82,20 @@ func NewConfig(app *kingpin.Application, envUser string, envPassword string) (*C
 	ssl := &SSLConfig{}
 	app.Flag(
 		"ssl",
-		"enable SSL secured mongodb connection, overridden by env var "+pkg.EnvMongoDBNetSSLEnabled,
-	).Envar(pkg.EnvMongoDBNetSSLEnabled).BoolVar(&ssl.Enabled)
+		"enable SSL secured sequoiadb-dds connection, overridden by env var "+pkg.EnvDDSNetSSLEnabled,
+	).Envar(pkg.EnvDDSNetSSLEnabled).BoolVar(&ssl.Enabled)
 	app.Flag(
 		"sslPEMKeyFile",
-		"path to client SSL Certificate file (including key, in PEM format), overridden by env var "+pkg.EnvMongoDBNetSSLPEMKeyFile,
-	).Envar(pkg.EnvMongoDBNetSSLPEMKeyFile).StringVar(&ssl.PEMKeyFile)
+		"path to client SSL Certificate file (including key, in PEM format), overridden by env var "+pkg.EnvDDSNetSSLPEMKeyFile,
+	).Envar(pkg.EnvDDSNetSSLPEMKeyFile).StringVar(&ssl.PEMKeyFile)
 	app.Flag(
 		"sslCAFile",
-		"path to SSL Certificate Authority file (in PEM format), overridden by env var "+pkg.EnvMongoDBNetSSLCAFile,
-	).Envar(pkg.EnvMongoDBNetSSLCAFile).StringVar(&ssl.CAFile)
+		"path to SSL Certificate Authority file (in PEM format), overridden by env var "+pkg.EnvDDSNetSSLCAFile,
+	).Envar(pkg.EnvDDSNetSSLCAFile).StringVar(&ssl.CAFile)
 	app.Flag(
 		"sslInsecure",
-		"skip validation of the SSL certificate and hostname, overridden by env var "+pkg.EnvMongoDBNetSSLInsecure,
-	).Envar(pkg.EnvMongoDBNetSSLInsecure).BoolVar(&ssl.Insecure)
+		"skip validation of the SSL certificate and hostname, overridden by env var "+pkg.EnvDDSNetSSLInsecure,
+	).Envar(pkg.EnvDDSNetSSLInsecure).BoolVar(&ssl.Insecure)
 
 	conf.SSL = ssl
 

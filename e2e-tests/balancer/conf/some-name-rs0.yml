@@ -1,5 +1,5 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: some-name
 spec:
@@ -44,10 +44,11 @@ spec:
         cpu: 100m
         memory: 0.1G
     volumeSpec:
-      persistentVolumeClaim:
-        resources:
-          requests:
-            storage: 1Gi
+      emptyDir: {}
+      # persistentVolumeClaim:
+      #   resources:
+      #     requests:
+      #       storage: 1Gi
     runtimeClassName: container-rc
     size: 3
   secrets:

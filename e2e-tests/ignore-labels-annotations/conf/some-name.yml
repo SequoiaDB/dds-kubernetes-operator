@@ -7,7 +7,6 @@ spec:
   image:
   imagePullPolicy: Always
   allowUnsafeConfigurations: false
-  updateStrategy: SmartUpdate
   secrets:
     users: some-users
   replsets:

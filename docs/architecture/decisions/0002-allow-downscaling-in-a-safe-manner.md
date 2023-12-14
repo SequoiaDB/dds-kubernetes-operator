@@ -24,7 +24,7 @@ because of that.
   according to labels, we could fetch pods one by one in respect to replicaSet size and
   thus removing the excess pods from replicaSet config *hopefully* before they
   become inaccessible.
-* ~Use [admission controllers](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) to validate size updates.~ For every CRD, there can be only one webhook in endpoint in a cluster. PSMDB Operator doesn't work cluster wide
+* ~Use [admission controllers](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) to validate size updates.~ For every CRD, there can be only one webhook in endpoint in a cluster. DDS Operator doesn't work cluster wide
 * Document this issue and let the end users decide
 
 ## Decision

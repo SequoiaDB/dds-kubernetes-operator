@@ -26,10 +26,10 @@ import (
 	metricsServer "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
-	"github.com/percona/percona-server-mongodb-operator/pkg/apis"
-	"github.com/percona/percona-server-mongodb-operator/pkg/controller"
-	"github.com/percona/percona-server-mongodb-operator/pkg/k8s"
-	"github.com/percona/percona-server-mongodb-operator/pkg/mcs"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/controller"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/k8s"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/mcs"
 )
 
 var (
@@ -96,7 +96,7 @@ func main() {
 		},
 		HealthProbeBindAddress: probeAddr,
 		LeaderElection:         enableLeaderElection,
-		LeaderElectionID:       "08db0feb.percona.com",
+		LeaderElectionID:       "08db0feb.sequoiadb.com",
 		WebhookServer: webhook.NewServer(webhook.Options{
 			Port: 9443,
 		}),

@@ -10,7 +10,7 @@ check_cr_config() {
 	local cluster="$1"
 
 	# apply cr config
-	desc "create first PSMDB cluster $cluster"
+	desc "create first DDS cluster $cluster"
 	apply_cluster $test_dir/conf/$cluster.yml
 
 	desc 'check if arbiter was started'
@@ -64,7 +64,7 @@ check_cr_config() {
 	compare_mongo_cmd "find" "myApp:myPass@$(get_service_ip $cluster-0)" "" ":27017"
 	compare_mongo_cmd "find" "myApp:myPass@$(get_service_ip $cluster-1)" "" ":27017"
 
-	desc "delete PSMDB cluster $cluster"
+	desc "delete DDS cluster $cluster"
 	kubectl_bin delete \
 		-f $test_dir/conf/$cluster.yml
 }

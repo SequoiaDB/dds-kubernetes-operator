@@ -19,89 +19,83 @@ kubectl_bin apply -f "${conf_dir}/client.yml" \
 	-f "${conf_dir}/minio-secret.yml"
 
 cluster="some-name-rs0"
-desc "create first PSMDB cluster $cluster"
+desc "create first DDS cluster $cluster"
 apply_cluster $test_dir/conf/$cluster.yml
 desc 'Check if all 3 Pods started'
 wait_for_running $cluster 3
 
-backup_name="backup-minio"
-
-desc 'change MONGODB_DATABASE_ADMIN_PASSWORD'
-patch_secret "some-users" "MONGODB_DATABASE_ADMIN_PASSWORD" "$newpassencrypted"
+desc 'change SEQUOIADB_DDS_DATABASE_ADMIN_PASSWORD'
+patch_secret "some-users" "SEQUOIADB_DDS_DATABASE_ADMIN_PASSWORD" "$newpassencrypted"
 sleep 25
 
-psmdb="some-name"
-wait_cluster_consistency $psmdb
+dds="some-name"
+wait_cluster_consistency $dds
 sleep 15
 
-user=$(getSecretData "some-users" "MONGODB_DATABASE_ADMIN_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_DATABASE_ADMIN_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 
-desc 'change MONGODB_BACKUP_PASSWORD'
-patch_secret "some-users" "MONGODB_BACKUP_PASSWORD" "$newpassencrypted"
+desc 'change SEQUOIADB_DDS_BACKUP_PASSWORD'
+patch_secret "some-users" "SEQUOIADB_DDS_BACKUP_PASSWORD" "$newpassencrypted"
 sleep 25
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_BACKUP_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_BACKUP_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 
-desc 'change MONGODB_BACKUP_USER'
+desc 'change SEQUOIADB_DDS_BACKUP_USER'
 newnameencrypted=$(echo -n "backup2" | base64)
-patch_secret "some-users" "MONGODB_BACKUP_USER" "$newnameencrypted"
+patch_secret "some-users" "SEQUOIADB_DDS_BACKUP_USER" "$newnameencrypted"
 sleep 25
 
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_BACKUP_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_BACKUP_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 
-desc 'run backup'
-run_backup minio
-wait_backup "$backup_name"
-
-desc 'change MONGODB_USER_ADMIN_PASSWORD'
-patch_secret "some-users" "MONGODB_USER_ADMIN_PASSWORD" "$newpassencrypted"
+desc 'change SEQUOIADB_DDS_USER_ADMIN_PASSWORD'
+patch_secret "some-users" "SEQUOIADB_DDS_USER_ADMIN_PASSWORD" "$newpassencrypted"
 sleep 25
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_USER_ADMIN_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 
-desc 'change MONGODB_USER_ADMIN_USER'
+desc 'change SEQUOIADB_DDS_USER_ADMIN_USER'
 newnameencrypted=$(echo -n "userAdmin2" | base64)
-patch_secret "some-users" "MONGODB_USER_ADMIN_USER" "$newnameencrypted"
+patch_secret "some-users" "SEQUOIADB_DDS_USER_ADMIN_USER" "$newnameencrypted"
 sleep 25
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_USER_ADMIN_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 
-desc 'change MONGODB_CLUSTER_ADMIN_PASSWORD'
-patch_secret "some-users" "MONGODB_CLUSTER_ADMIN_PASSWORD" "$newpassencrypted"
+desc 'change SEQUOIADB_DDS_CLUSTER_ADMIN_PASSWORD'
+patch_secret "some-users" "SEQUOIADB_DDS_CLUSTER_ADMIN_PASSWORD" "$newpassencrypted"
 sleep 25
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_CLUSTER_ADMIN_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_CLUSTER_ADMIN_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 
-desc 'change MONGODB_CLUSTER_MONITOR_PASSWORD'
-patch_secret "some-users" "MONGODB_CLUSTER_MONITOR_PASSWORD" "$newpassencrypted"
+desc 'change SEQUOIADB_DDS_CLUSTER_MONITOR_PASSWORD'
+patch_secret "some-users" "SEQUOIADB_DDS_CLUSTER_MONITOR_PASSWORD" "$newpassencrypted"
 sleep 25
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_CLUSTER_MONITOR_USER")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_CLUSTER_MONITOR_USER")
 check_mongo_auth "$user:$newpass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
@@ -109,10 +103,10 @@ check_mongo_auth "$user:$newpass@$cluster-2.$cluster.$namespace"
 desc 'remove users secret'
 kubectl_bin delete secret some-users
 sleep 35
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_USER_ADMIN_USER")
-pass=$(getSecretData "some-users" "MONGODB_USER_ADMIN_PASSWORD")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_USER")
+pass=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_PASSWORD")
 check_mongo_auth "$user:$pass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$pass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$pass@$cluster-2.$cluster.$namespace"
@@ -120,10 +114,10 @@ check_mongo_auth "$user:$pass@$cluster-2.$cluster.$namespace"
 desc 'update all users'
 kubectl_bin apply -f "${conf_dir}/secrets.yml"
 sleep 35
-wait_cluster_consistency $psmdb
+wait_cluster_consistency $dds
 sleep 15
-user=$(getSecretData "some-users" "MONGODB_USER_ADMIN_USER")
-pass=$(getSecretData "some-users" "MONGODB_USER_ADMIN_PASSWORD")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_USER")
+pass=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_PASSWORD")
 check_mongo_auth "$user:$pass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$pass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$pass@$cluster-2.$cluster.$namespace"
@@ -131,8 +125,8 @@ check_mongo_auth "$user:$pass@$cluster-2.$cluster.$namespace"
 desc 'secret without userAdmin'
 kubectl_bin apply -f "${test_dir}/conf/secrets.yml"
 sleep 25
-user=$(getSecretData "some-users" "MONGODB_USER_ADMIN_USER")
-pass=$(getSecretData "some-users" "MONGODB_USER_ADMIN_PASSWORD")
+user=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_USER")
+pass=$(getSecretData "some-users" "SEQUOIADB_DDS_USER_ADMIN_PASSWORD")
 check_mongo_auth "$user:$pass@$cluster-0.$cluster.$namespace"
 check_mongo_auth "$user:$pass@$cluster-1.$cluster.$namespace"
 check_mongo_auth "$user:$pass@$cluster-2.$cluster.$namespace"

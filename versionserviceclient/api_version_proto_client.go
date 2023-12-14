@@ -10,7 +10,7 @@ import (
 	httptransport "github.com/go-openapi/runtime/client"
 	"github.com/go-openapi/strfmt"
 
-	"github.com/percona/percona-server-mongodb-operator/versionserviceclient/version_service"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/versionserviceclient/version_service"
 )
 
 // Default API version proto HTTP client.

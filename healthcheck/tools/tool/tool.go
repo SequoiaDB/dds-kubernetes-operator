@@ -21,11 +21,11 @@ import (
 	"runtime"
 
 	"github.com/alecthomas/kingpin"
-	tools "github.com/percona/percona-server-mongodb-operator/healthcheck"
+	tools "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck"
 )
 
 // Author is the author used by kingpin
-const Author = "Percona LLC."
+const Author = "SequoaiDB"
 
 // New sets up a new kingpin.Application
 func New(help, commit, branch string) *kingpin.Application {

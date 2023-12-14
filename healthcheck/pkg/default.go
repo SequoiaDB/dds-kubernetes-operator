@@ -15,5 +15,5 @@
 package pkg
 
 const (
-	DefaultServiceName = "percona-server-mongodb"
+	DefaultServiceName = "sequoiadb-dds"
 )

@@ -1,5 +1,5 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: cluster-ip
 spec:
@@ -21,8 +21,5 @@ spec:
     configuration: |
       security:
         enableEncryption: true
-  backup:
-    enabled: true
-    image: perconalab/percona-server-mongodb-operator:main-backup
   secrets:
     users: some-users

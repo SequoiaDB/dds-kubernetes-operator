@@ -14,7 +14,7 @@ kubectl_bin apply \
 	-f $conf_dir/client.yml
 
 cluster='some-name-rs0'
-desc "create first PSMDB cluster $cluster"
+desc "create first DDS cluster $cluster"
 apply_cluster $conf_dir/$cluster.yml
 
 desc 'check if all 3 Pods started'
@@ -35,7 +35,7 @@ compare_mongo_cmd "find" "myApp:myPass@$cluster-1.$cluster.$namespace"
 compare_mongo_cmd "find" "myApp:myPass@$cluster-2.$cluster.$namespace"
 
 desc 'scale up from 3 to 5'
-kubectl_bin patch psmdb ${cluster%%-rs0} \
+kubectl_bin patch dds ${cluster%%-rs0} \
 	--type='json' \
 	-p='[{"op": "replace", "path": "/spec/replsets/0/size", "value": 5}]'
 desc 'check if all 5 Pods started'
@@ -50,7 +50,7 @@ compare_mongo_cmd "find" "myApp:myPass@$cluster-3.$cluster.$namespace"
 compare_mongo_cmd "find" "myApp:myPass@$cluster-4.$cluster.$namespace"
 
 desc 'scale down from 5 to 3'
-kubectl_bin patch psmdb ${cluster%%-rs0} \
+kubectl_bin patch dds ${cluster%%-rs0} \
 	--type='json' \
 	-p='[
 		{"op": "replace", "path": "/spec/replsets/0/size", "value": 3}
@@ -61,7 +61,7 @@ wait_for_delete pod/$cluster-3
 wait_for_delete pod/$cluster-4
 wait_for_running $cluster 3
 
-kubectl_bin delete psmdb --all
+kubectl_bin delete dds --all
 kubectl_bin delete pvc --all
 
 sleep 30
@@ -86,7 +86,7 @@ compare_mongo_cmd "find" "myApp:myPass@$cluster-0.$cluster.$namespace"
 compare_mongo_cmd "find" "myApp:myPass@$cluster-1.$cluster.$namespace"
 compare_mongo_cmd "find" "myApp:myPass@$cluster-2.$cluster.$namespace"
 desc 'scale up from 3 to 1'
-kubectl_bin patch psmdb ${cluster%%-rs0} \
+kubectl_bin patch dds ${cluster%%-rs0} \
 	--type='json' \
 	-p='[
 		{"op": "replace", "path": "/spec/replsets/0/size", "value": 1}
@@ -97,7 +97,7 @@ wait_for_delete pod/$cluster-2
 wait_for_running $cluster 1
 
 desc 'scale up from 1 to 3'
-kubectl_bin patch psmdb ${cluster%%-rs0} \
+kubectl_bin patch dds ${cluster%%-rs0} \
 	--type='json' \
 	-p='[{"op": "replace", "path": "/spec/replsets/0/size", "value": 3}]'
 desc 'check if all 3 Pods started'

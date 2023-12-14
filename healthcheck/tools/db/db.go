@@ -23,7 +23,7 @@ import (
 	mgo "go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb/mongo"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
 )
 
 var (
@@ -36,7 +36,7 @@ func Dial(ctx context.Context, conf *Config) (mongo.Client, error) {
 		"hosts":      conf.Hosts,
 		"ssl":        conf.SSL.Enabled,
 		"ssl_secure": conf.SSL.Insecure,
-	}).Debug("Connecting to mongodb")
+	}).Debug("Connecting to sequoiadb-dds")
 
 	if err := conf.configureTLS(); err != nil {
 		return nil, errors.Wrap(err, "configure TLS")
@@ -56,7 +56,7 @@ func Dial(ctx context.Context, conf *Config) (mongo.Client, error) {
 
 	client, err := mgo.Connect(ctx, opts)
 	if err != nil {
-		return nil, errors.Wrap(err, "connect to mongo replica set")
+		return nil, errors.Wrap(err, "connect to sequoiadb-dds replica set")
 	}
 
 	if err := client.Ping(ctx, nil); err != nil {
@@ -73,11 +73,11 @@ func Dial(ctx context.Context, conf *Config) (mongo.Client, error) {
 
 		client, err = mgo.Connect(ctx, opts)
 		if err != nil {
-			return nil, errors.Wrap(err, "connect to mongo replica set with direct")
+			return nil, errors.Wrap(err, "connect to sequoiadb-dds replica set with direct")
 		}
 
 		if err := client.Ping(ctx, nil); err != nil {
-			return nil, errors.Wrap(err, "ping mongo")
+			return nil, errors.Wrap(err, "ping sequoiadb-dds")
 		}
 	}
 

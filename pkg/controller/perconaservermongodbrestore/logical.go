@@ -13,17 +13,17 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	psmdbv1 "github.com/percona/percona-server-mongodb-operator/pkg/apis/psmdb/v1"
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb/backup"
-	"github.com/percona/percona-server-mongodb-operator/version"
+	ddsv1 "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
 )
 
-func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx context.Context, cr *psmdbv1.PerconaServerMongoDBRestore, bcp *psmdbv1.PerconaServerMongoDBBackup) (psmdbv1.PerconaServerMongoDBRestoreStatus, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx context.Context, cr *ddsv1.PerconaServerMongoDBRestore, bcp *ddsv1.PerconaServerMongoDBBackup) (ddsv1.PerconaServerMongoDBRestoreStatus, error) {
 	log := logf.FromContext(ctx)
 
 	status := cr.Status
 
-	cluster := &psmdbv1.PerconaServerMongoDB{}
+	cluster := &ddsv1.SequoiaDBDDSServer{}
 	err := r.client.Get(ctx, types.NamespacedName{Name: cr.Spec.ClusterName, Namespace: cr.Namespace}, cluster)
 	if err != nil {
 		return status, errors.Wrapf(err, "get cluster %s/%s", cr.Namespace, cr.Spec.ClusterName)
@@ -47,10 +47,10 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx conte
 		return status, errors.Wrap(err, "check for concurrent jobs")
 	}
 	if cjobs {
-		if cr.Status.State != psmdbv1.RestoreStateWaiting {
+		if cr.Status.State != ddsv1.RestoreStateWaiting {
 			log.Info("waiting to finish another backup/restore.")
 		}
-		status.State = psmdbv1.RestoreStateWaiting
+		status.State = ddsv1.RestoreStateWaiting
 		return status, nil
 	}
 
@@ -69,7 +69,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx conte
 		if err == nil {
 			log.Info("waiting for mongos termination")
 
-			status.State = psmdbv1.RestoreStateWaiting
+			status.State = ddsv1.RestoreStateWaiting
 			return status, nil
 		}
 	}
@@ -77,12 +77,12 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx conte
 	pbmc, err := backup.NewPBM(ctx, r.client, cluster)
 	if err != nil {
 		log.Info("Waiting for pbm-agent.")
-		status.State = psmdbv1.RestoreStateWaiting
+		status.State = ddsv1.RestoreStateWaiting
 		return status, nil
 	}
 	defer pbmc.Close(ctx)
 
-	if status.State == psmdbv1.RestoreStateNew || status.State == psmdbv1.RestoreStateWaiting {
+	if status.State == ddsv1.RestoreStateNew || status.State == ddsv1.RestoreStateWaiting {
 		storage, err := r.getStorage(cr, cluster, storageName)
 		if err != nil {
 			return status, errors.Wrap(err, "get storage")
@@ -102,13 +102,13 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx conte
 
 		if isBlockedByPITR {
 			log.Info("Waiting for PITR to be disabled.")
-			status.State = psmdbv1.RestoreStateWaiting
+			status.State = ddsv1.RestoreStateWaiting
 			return status, nil
 		}
 
 		log.Info("Starting restore", "backup", backupName)
 		status.PBMname, err = runRestore(ctx, backupName, pbmc, cr.Spec.PITR)
-		status.State = psmdbv1.RestoreStateRequested
+		status.State = ddsv1.RestoreStateRequested
 		return status, err
 	}
 
@@ -124,13 +124,13 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx conte
 
 	switch meta.Status {
 	case pbm.StatusError:
-		status.State = psmdbv1.RestoreStateError
+		status.State = ddsv1.RestoreStateError
 		status.Error = meta.Error
 		if err = reEnablePITR(pbmc, cluster.Spec.Backup); err != nil {
 			return status, err
 		}
 	case pbm.StatusDone:
-		status.State = psmdbv1.RestoreStateReady
+		status.State = ddsv1.RestoreStateReady
 		status.CompletedAt = &metav1.Time{
 			Time: time.Unix(meta.LastTransitionTS, 0),
 		}
@@ -138,13 +138,13 @@ func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx conte
 			return status, err
 		}
 	case pbm.StatusStarting, pbm.StatusRunning:
-		status.State = psmdbv1.RestoreStateRunning
+		status.State = ddsv1.RestoreStateRunning
 	}
 
 	return status, nil
 }
 
-func reEnablePITR(pbm backup.PBM, backup psmdbv1.BackupSpec) (err error) {
+func reEnablePITR(pbm backup.PBM, backup ddsv1.BackupSpec) (err error) {
 	if !backup.IsEnabledPITR() {
 		return
 	}
@@ -157,7 +157,7 @@ func reEnablePITR(pbm backup.PBM, backup psmdbv1.BackupSpec) (err error) {
 	return
 }
 
-func runRestore(ctx context.Context, backup string, pbmc backup.PBM, pitr *psmdbv1.PITRestoreSpec) (string, error) {
+func runRestore(ctx context.Context, backup string, pbmc backup.PBM, pitr *ddsv1.PITRestoreSpec) (string, error) {
 	e := pbmc.Logger().NewEvent(string(pbm.CmdResync), "", "", primitive.Timestamp{})
 	err := pbmc.ResyncStorage(e)
 	if err != nil {
@@ -178,7 +178,7 @@ func runRestore(ctx context.Context, backup string, pbmc backup.PBM, pitr *psmdb
 				BackupName: backup,
 			},
 		}
-	case pitr.Type == psmdbv1.PITRestoreTypeDate:
+	case pitr.Type == ddsv1.PITRestoreTypeDate:
 		ts := pitr.Date.Unix()
 
 		if _, err := pbmc.GetPITRChunkContains(ctx, ts); err != nil {
@@ -193,7 +193,7 @@ func runRestore(ctx context.Context, backup string, pbmc backup.PBM, pitr *psmdb
 				OplogTS:    primitive.Timestamp{T: uint32(ts)},
 			},
 		}
-	case pitr.Type == psmdbv1.PITRestoreTypeLatest:
+	case pitr.Type == ddsv1.PITRestoreTypeLatest:
 		tl, err := pbmc.GetLatestTimelinePITR()
 		if err != nil {
 			return "", err

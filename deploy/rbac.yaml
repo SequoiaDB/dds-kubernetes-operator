@@ -1,20 +1,14 @@
 kind: Role
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: percona-server-mongodb-operator
+  name: sequoiadb-dds-kubernetes-operator
 rules:
 - apiGroups:
-  - psmdb.percona.com
+  - dds.sequoiadb.com
   resources:
-  - perconaservermongodbs
-  - perconaservermongodbs/status
-  - perconaservermongodbs/finalizers
-  - perconaservermongodbbackups
-  - perconaservermongodbbackups/status
-  - perconaservermongodbbackups/finalizers
-  - perconaservermongodbrestores
-  - perconaservermongodbrestores/status
-  - perconaservermongodbrestores/finalizers
+  - sequoiadbddsservers
+  - sequoiadbddsservers/status
+  - sequoiadbddsservers/finalizers
   verbs:
   - get
   - list
@@ -131,16 +125,16 @@ rules:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: percona-server-mongodb-operator
+  name: sequoiadb-dds-kubernetes-operator
 ---
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: service-account-percona-server-mongodb-operator
+  name: service-account-sequoiadb-dds-kubernetes-operator
 subjects:
 - kind: ServiceAccount
-  name: percona-server-mongodb-operator
+  name: sequoiadb-dds-kubernetes-operator
 roleRef:
   kind: Role
-  name: percona-server-mongodb-operator
+  name: sequoiadb-dds-kubernetes-operator
   apiGroup: rbac.authorization.k8s.io

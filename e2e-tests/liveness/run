@@ -12,8 +12,8 @@ desc 'create secrets and start client'
 kubectl_bin apply -f $conf_dir/secrets.yml -f $conf_dir/client.yml -f $conf_dir/minio-secret.yml
 
 cluster="liveness"
-desc "create first PSMDB cluster $cluster"
-spinup_psmdb ${cluster}-rs0 $test_dir/conf/${cluster}-rs0.yml
+desc "create first DDS cluster $cluster"
+spinup_dds ${cluster}-rs0 $test_dir/conf/${cluster}-rs0.yml
 
 desc 'check if statefulset created with expected config'
 compare_kubectl "statefulset/${cluster}-rs0"

@@ -12,7 +12,7 @@ import (
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/strfmt"
 
-	"github.com/percona/percona-server-mongodb-operator/versionserviceclient/models"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/versionserviceclient/models"
 )
 
 // VersionServiceProductReader is a Reader for the VersionServiceProduct structure.

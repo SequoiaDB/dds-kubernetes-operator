@@ -15,7 +15,7 @@ fi
 
 create_infra run-$GIT_BRANCH-$RANDOM
 
-desc 'create PSMDB cluster'
+desc 'create dds cluster'
 apply_cluster $src_dir/deploy/cr.yaml
 
 wait_for_running my-cluster-name-rs0 3

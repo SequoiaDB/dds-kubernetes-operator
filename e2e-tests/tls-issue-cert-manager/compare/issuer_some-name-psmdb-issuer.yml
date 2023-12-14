@@ -6,7 +6,7 @@ metadata:
   ownerReferences:
     - blockOwnerDeletion: true
       controller: true
-      kind: PerconaServerMongoDB
+      kind: SequoiaDBDDSServer
       name: some-name
 spec:
   ca:

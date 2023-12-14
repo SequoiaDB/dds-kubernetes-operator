@@ -27,11 +27,8 @@ setup_cluster() {
 		-f $conf_dir/secrets.yml \
 		-f $conf_dir/client.yml
 
-	desc "create first PSMDB cluster $cluster"
+	desc "create first DDS cluster $cluster"
 	apply_cluster $conf_dir/$cluster.yml
-
-	desc "enable backups"
-	kubectl_bin patch psmdb some-name --type='merge' -p '{"spec":{"backup":{"enabled":true}}}'
 
 	# check if all 3 Pods started
 	wait_for_running "$cluster" 3
@@ -52,14 +49,14 @@ setup_cluster() {
 }
 
 recreate() {
-	desc "delete PSMDB cluster $cluster"
+	desc "delete DDS cluster $cluster"
 	kubectl_bin delete \
 		-f $conf_dir/$cluster.yml
 	wait_for_delete pod/$cluster-2
 	wait_for_delete pod/$cluster-1
 	wait_for_delete pod/$cluster-0
 
-	desc "create PSMDB cluster $cluster"
+	desc "create DDS cluster $cluster"
 	apply_cluster $conf_dir/$cluster.yml
 
 	wait_for_running "$cluster" 3

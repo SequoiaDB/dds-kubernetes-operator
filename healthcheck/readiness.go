@@ -21,7 +21,7 @@ import (
 	"github.com/pkg/errors"
 	"go.mongodb.org/mongo-driver/bson"
 
-	"github.com/percona/percona-server-mongodb-operator/healthcheck/tools/db"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/tools/db"
 )
 
 // ReadinessCheck runs a ping on a pmgo.SessionManager to check server readiness

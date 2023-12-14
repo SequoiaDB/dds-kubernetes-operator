@@ -6,14 +6,14 @@ metadata:
   labels:
     app.kubernetes.io/component: arbiter
     app.kubernetes.io/instance: arbiter-clusterip
-    app.kubernetes.io/managed-by: percona-server-mongodb-operator
-    app.kubernetes.io/name: percona-server-mongodb
-    app.kubernetes.io/part-of: percona-server-mongodb
+    app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+    app.kubernetes.io/name: sequoiadb-dds
+    app.kubernetes.io/part-of: sequoiadb-dds
     app.kubernetes.io/replset: rs0
   name: arbiter-clusterip-rs0-arbiter
   ownerReferences:
   - controller: true
-    kind: PerconaServerMongoDB
+    kind: SequoiaDBDDSServer
     name: arbiter-clusterip
 spec:
   podManagementPolicy: OrderedReady
@@ -23,9 +23,9 @@ spec:
     matchLabels:
       app.kubernetes.io/component: arbiter
       app.kubernetes.io/instance: arbiter-clusterip
-      app.kubernetes.io/managed-by: percona-server-mongodb-operator
-      app.kubernetes.io/name: percona-server-mongodb
-      app.kubernetes.io/part-of: percona-server-mongodb
+      app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+      app.kubernetes.io/name: sequoiadb-dds
+      app.kubernetes.io/part-of: sequoiadb-dds
       app.kubernetes.io/replset: rs0
   serviceName: arbiter-clusterip-rs0
   template:
@@ -34,9 +34,9 @@ spec:
       labels:
         app.kubernetes.io/component: arbiter
         app.kubernetes.io/instance: arbiter-clusterip
-        app.kubernetes.io/managed-by: percona-server-mongodb-operator
-        app.kubernetes.io/name: percona-server-mongodb
-        app.kubernetes.io/part-of: percona-server-mongodb
+        app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+        app.kubernetes.io/name: sequoiadb-dds
+        app.kubernetes.io/part-of: sequoiadb-dds
         app.kubernetes.io/replset: rs0
     spec:
       affinity:
@@ -45,9 +45,9 @@ spec:
           - labelSelector:
               matchLabels:
                 app.kubernetes.io/instance: arbiter-clusterip
-                app.kubernetes.io/managed-by: percona-server-mongodb-operator
-                app.kubernetes.io/name: percona-server-mongodb
-                app.kubernetes.io/part-of: percona-server-mongodb
+                app.kubernetes.io/managed-by: sequoiadb-dds-kubernetes-operator
+                app.kubernetes.io/name: sequoiadb-dds
+                app.kubernetes.io/part-of: sequoiadb-dds
                 app.kubernetes.io/replset: rs0
             topologyKey: kubernetes.io/hostname
       containers:
@@ -62,17 +62,17 @@ spec:
         - --sslAllowInvalidCertificates
         - --clusterAuthMode=x509
         - --enableEncryption
-        - --encryptionKeyFile=/etc/mongodb-encryption/encryption-key
+        - --encryptionKeyFile=/etc/dds-encryption/encryption-key
         - --wiredTigerIndexPrefixCompression=true
-        - --config=/etc/mongodb-config/mongod.conf
+        - --config=/etc/dds-config/mongod.conf
         command:
-        - /opt/percona/ps-entry.sh
+        - /opt/dds/dds-entrypoint.sh
         env:
         - name: SERVICE_NAME
           value: arbiter-clusterip
-        - name: MONGODB_PORT
+        - name: SEQUOIADB_DDS_PORT
           value: "27017"
-        - name: MONGODB_REPLSET
+        - name: SEQUOIADB_DDS_REPLSET
           value: rs0
         envFrom:
         - secretRef:
@@ -82,13 +82,13 @@ spec:
         livenessProbe:
           exec:
             command:
-            - /opt/percona/mongodb-healthcheck
+            - /opt/dds/dds-healthcheck
             - k8s
             - liveness
             - --ssl
             - --sslInsecure
             - --sslCAFile
-            - /etc/mongodb-ssl/ca.crt
+            - /etc/dds-ssl/ca.crt
             - --sslPEMKeyFile
             - /tmp/tls.pem
             - --startupDelaySeconds
@@ -106,7 +106,7 @@ spec:
         readinessProbe:
           exec:
             command:
-              - /opt/percona/mongodb-healthcheck
+              - /opt/dds/dds-healthcheck
               - k8s
               - readiness
               - --component
@@ -123,22 +123,22 @@ spec:
         terminationMessagePolicy: File
         volumeMounts:
         - mountPath: /data/db
-          name: mongod-data
-        - mountPath: /etc/mongodb-secrets
-          name: arbiter-clusterip-mongodb-keyfile
+          name: dds-data
+        - mountPath: /etc/dds-secrets
+          name: arbiter-clusterip-dds-keyfile
           readOnly: true
-        - mountPath: /etc/mongodb-ssl
+        - mountPath: /etc/dds-ssl
           name: ssl
           readOnly: true
-        - mountPath: /etc/mongodb-ssl-internal
+        - mountPath: /etc/dds-ssl-internal
           name: ssl-internal
           readOnly: true
-        - mountPath: /etc/mongodb-config
+        - mountPath: /etc/dds-config
           name: config
-        - mountPath: /opt/percona
+        - mountPath: /opt/dds
           name: bin
-        - mountPath: /etc/mongodb-encryption
-          name: arbiter-clusterip-mongodb-encryption-key
+        - mountPath: /etc/dds-encryption
+          name: arbiter-clusterip-dds-encryption-key
           readOnly: true
         - mountPath: /etc/users-secret
           name: users-secret-file
@@ -148,14 +148,14 @@ spec:
       - command:
         - /init-entrypoint.sh
         imagePullPolicy: Always
-        name: mongo-init
+        name: dds-init
         resources: {}
         terminationMessagePath: /dev/termination-log
         terminationMessagePolicy: File
         volumeMounts:
         - mountPath: /data/db
-          name: mongod-data
-        - mountPath: /opt/percona
+          name: dds-data
+        - mountPath: /opt/dds
           name: bin
       restartPolicy: Always
       schedulerName: default-scheduler
@@ -164,11 +164,11 @@ spec:
       serviceAccountName: default
       terminationGracePeriodSeconds: 60
       volumes:
-      - name: arbiter-clusterip-mongodb-keyfile
+      - name: arbiter-clusterip-dds-keyfile
         secret:
           defaultMode: 288
           optional: false
-          secretName: arbiter-clusterip-mongodb-keyfile
+          secretName: arbiter-clusterip-dds-keyfile
       - emptyDir: {}
         name: bin
      - configMap:
@@ -176,11 +176,11 @@ spec:
          name: arbiter-clusterip-rs0-mongod
          optional: true
        name: config
-      - name: arbiter-clusterip-mongodb-encryption-key
+      - name: arbiter-clusterip-dds-encryption-key
         secret:
           defaultMode: 288
           optional: false
-          secretName: arbiter-clusterip-mongodb-encryption-key
+          secretName: arbiter-clusterip-dds-encryption-key
       - name: ssl
         secret:
           defaultMode: 288
@@ -196,7 +196,7 @@ spec:
           defaultMode: 420
           secretName: internal-arbiter-users
       - emptyDir: {}
-        name: mongod-data
+        name: dds-data
   updateStrategy:
     rollingUpdate:
       partition: 0

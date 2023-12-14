@@ -68,6 +68,7 @@ wait_service_export() {
 	set -o xtrace
 }
 
+# TODO 改为本地
 desc "Register Kubernetes cluster"
 k8s_cluster_name=$(kubectl -n default run --quiet curl --rm --restart=Never -it --image=appropriate/curl -- -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/attributes/cluster-name)
 k8s_cluster_region=$(kubectl -n default run --quiet curl --rm --restart=Never -it --image=appropriate/curl -- -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/attributes/cluster-location)
@@ -77,14 +78,13 @@ gcloud container hub memberships register ${k8s_cluster_name} --gke-cluster ${k8
 wait_mcs_api
 
 create_infra "$namespace"
-desc 'create first PSMDB cluster'
+desc 'create first DDS cluster'
 cluster="some-name"
 
 kubectl_bin apply \
 	-f "$conf_dir/secrets.yml" \
 	-f "$conf_dir/client.yml"
 
-apply_s3_storage_secrets
 if version_gt "1.19" && [ $EKS -ne 1 ]; then
 	cat "$conf_dir/container-rc.yaml" | $sed 's/docker/runc/g' | kubectl_bin apply -f -
 elif version_gt "1.24" && [ $EKS -eq 1 ]; then
@@ -101,7 +101,7 @@ wait_for_running $cluster-mongos 3
 wait_cluster_consistency "${cluster}"
 
 desc "enable MCS"
-kubectl_bin patch psmdb ${cluster} --type json -p='[{"op":"add","path":"/spec/multiCluster/enabled","value":true}]'
+kubectl_bin patch dds ${cluster} --type json -p='[{"op":"add","path":"/spec/multiCluster/enabled","value":true}]'
 
 desc "check if ServiceExport objects are created"
 wait_service_export

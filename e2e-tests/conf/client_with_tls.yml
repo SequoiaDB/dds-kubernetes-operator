@@ -1,24 +1,24 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: psmdb-client
+  name: dds-client
 spec:
   replicas: 1
   selector:
     matchLabels:
-      name: psmdb-client
+      name: dds-client
   template:
     metadata:
       labels:
-        name: psmdb-client
+        name: dds-client
     spec:
       containers:
-        - name: psmdb-client
-          image: percona/percona-server-mongodb:4.4
+        - name: dds-client
+          image: sequoiadb/sequoiadb-dds:latest
           imagePullPolicy: Always
-          command: ["/bin/bash","-c","cat /etc/mongodb-ssl/tls.key /etc/mongodb-ssl/tls.crt > /tmp/tls.pem && sleep 100500"]
+          command: ["/bin/bash","-c","cat /etc/dds-ssl/tls.key /etc/dds-ssl/tls.crt > /tmp/tls.pem && sleep 100500"]
           volumeMounts:
-            - mountPath: /etc/mongodb-ssl
+            - mountPath: /etc/dds-ssl
               name: ssl
               readOnly: true
       volumes:

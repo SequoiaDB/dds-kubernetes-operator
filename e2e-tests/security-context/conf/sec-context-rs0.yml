@@ -1,5 +1,5 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: sec-context
 spec:
@@ -11,7 +11,7 @@ spec:
   allowUnsafeConfigurations: false
   replsets:
   - name: rs0
-    serviceAccountName: percona-server-mongodb-operator-workload
+    serviceAccountName: sequoiadb-dds-kubernetes-operator-workload
     annotations:
       openshift.io/scc: privileged
     affinity:
@@ -35,7 +35,6 @@ spec:
         slowOpThresholdMs: 100
       security:
         enableEncryption: true
-        redactClientLogData: false
       setParameter:
         ttlMonitorSleepSecs: 60
         wiredTigerConcurrentReadTransactions: 128

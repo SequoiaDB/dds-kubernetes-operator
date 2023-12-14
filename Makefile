@@ -1,5 +1,5 @@
-NAME ?= percona-server-mongodb-operator
-IMAGE_TAG_OWNER ?= perconalab
+NAME ?= sequoiadb-dds-kubernetes-operator
+IMAGE_TAG_OWNER ?= sequoiadb
 IMAGE_TAG_BASE ?= $(IMAGE_TAG_OWNER)/$(NAME)
 VERSION ?= $(shell git rev-parse --abbrev-ref HEAD | sed -e 's^/^-^g; s^[.]^-^g;' | tr '[:upper:]' '[:lower:]')
 IMAGE ?= $(IMAGE_TAG_BASE):$(VERSION)
@@ -16,7 +16,6 @@ generate: controller-gen  ## Generate CRDs and RBAC files
 
 $(DEPLOYDIR)/crd.yaml: kustomize generate
 	$(KUSTOMIZE) build config/crd/ > $(DEPLOYDIR)/crd.yaml
-	cp $(DEPLOYDIR)/crd.yaml ./e2e-tests/version-service/conf/crd.yaml
 
 $(DEPLOYDIR)/bundle.yaml: $(DEPLOYDIR)/crd.yaml $(DEPLOYDIR)/rbac.yaml $(DEPLOYDIR)/operator.yaml  ## Generate deploy/bundle.yaml
 	cat $(DEPLOYDIR)/crd.yaml > $(DEPLOYDIR)/bundle.yaml; echo "---" >> $(DEPLOYDIR)/bundle.yaml; cat $(DEPLOYDIR)/rbac.yaml >> $(DEPLOYDIR)/bundle.yaml; echo "---" >> $(DEPLOYDIR)/bundle.yaml; cat $(DEPLOYDIR)/operator.yaml >> $(DEPLOYDIR)/bundle.yaml
@@ -44,8 +43,8 @@ uninstall: manifests ## Uninstall CRDs, rbac
 
 .PHONY: deploy
 deploy: ## Deploy operator
-	yq eval '(.spec.template.spec.containers[] | select(.name=="percona-server-mongodb-operator")).image = "$(IMAGE)"' $(DEPLOYDIR)/operator.yaml \
-		| yq eval '(.spec.template.spec.containers[] | select(.name=="percona-server-mongodb-operator").env[] | select(.name=="LOG_LEVEL")).value="DEBUG"' - \
+	yq eval '(.spec.template.spec.containers[] | select(.name=="sequoiadb-dds-kubernetes-operator")).image = "$(IMAGE)"' $(DEPLOYDIR)/operator.yaml \
+		| yq eval '(.spec.template.spec.containers[] | select(.name=="sequoiadb-dds-kubernetes-operator").env[] | select(.name=="LOG_LEVEL")).value="DEBUG"' - \
 		| kubectl apply -f -
 
 undeploy: ## Undeploy operator

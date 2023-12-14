@@ -23,9 +23,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/source"
 
-	"github.com/percona/percona-server-mongodb-operator/clientcmd"
-	psmdbv1 "github.com/percona/percona-server-mongodb-operator/pkg/apis/psmdb/v1"
-	"github.com/percona/percona-server-mongodb-operator/pkg/psmdb/backup"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/clientcmd"
+	ddsv1 "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
 )
 
 // Add creates a new PerconaServerMongoDBRestore Controller and adds it to the Manager. The Manager will set fields on the Controller
@@ -63,14 +63,14 @@ func add(mgr manager.Manager, r reconcile.Reconciler) error {
 	}
 
 	// Watch for changes to primary resource PerconaServerMongoDBRestore
-	err = c.Watch(source.Kind(mgr.GetCache(), new(psmdbv1.PerconaServerMongoDBRestore)), new(handler.EnqueueRequestForObject))
+	err = c.Watch(source.Kind(mgr.GetCache(), new(ddsv1.PerconaServerMongoDBRestore)), new(handler.EnqueueRequestForObject))
 	if err != nil {
 		return err
 	}
 
 	// Watch for changes to secondary resource Pods and requeue the owner PerconaServerMongoDBRestore
 	err = c.Watch(source.Kind(mgr.GetCache(), new(corev1.Pod)), handler.EnqueueRequestForOwner(
-		mgr.GetScheme(), mgr.GetRESTMapper(), new(psmdbv1.PerconaServerMongoDBRestore), handler.OnlyControllerOwner(),
+		mgr.GetScheme(), mgr.GetRESTMapper(), new(ddsv1.PerconaServerMongoDBRestore), handler.OnlyControllerOwner(),
 	))
 	if err != nil {
 		return err
@@ -105,7 +105,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) Reconcile(ctx context.Context, re
 	}
 
 	// Fetch the PerconaSMDBBackupRestore instance
-	cr := &psmdbv1.PerconaServerMongoDBRestore{}
+	cr := &ddsv1.PerconaServerMongoDBRestore{}
 	err := r.client.Get(ctx, request.NamespacedName, cr)
 	if err != nil {
 		if k8serrors.IsNotFound(err) {
@@ -122,7 +122,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) Reconcile(ctx context.Context, re
 
 	defer func() {
 		if err != nil {
-			status.State = psmdbv1.RestoreStateError
+			status.State = ddsv1.RestoreStateError
 			status.Error = err.Error()
 			log.Error(err, "failed to make restore", "restore", cr.Name, "backup", cr.Spec.BackupName)
 		}
@@ -142,7 +142,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) Reconcile(ctx context.Context, re
 	}
 
 	switch cr.Status.State {
-	case psmdbv1.RestoreStateReady, psmdbv1.RestoreStateError:
+	case ddsv1.RestoreStateReady, ddsv1.RestoreStateError:
 		return reconcile.Result{}, nil
 	}
 
@@ -152,10 +152,10 @@ func (r *ReconcilePerconaServerMongoDBRestore) Reconcile(ctx context.Context, re
 	}
 
 	switch bcp.Status.State {
-	case psmdbv1.BackupStateError:
+	case ddsv1.BackupStateError:
 		err = errors.New("backup is in error state")
 		return rr, nil
-	case psmdbv1.BackupStateReady:
+	case ddsv1.BackupStateReady:
 	default:
 		return reconcile.Result{}, errors.New("backup is not ready")
 	}
@@ -176,48 +176,48 @@ func (r *ReconcilePerconaServerMongoDBRestore) Reconcile(ctx context.Context, re
 	return rr, nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) getStorage(cr *psmdbv1.PerconaServerMongoDBRestore, cluster *psmdbv1.PerconaServerMongoDB, storageName string) (psmdbv1.BackupStorageSpec, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) getStorage(cr *ddsv1.PerconaServerMongoDBRestore, cluster *ddsv1.SequoiaDBDDSServer, storageName string) (ddsv1.BackupStorageSpec, error) {
 	if len(storageName) > 0 {
 		storage, ok := cluster.Spec.Backup.Storages[storageName]
 		if !ok {
-			return psmdbv1.BackupStorageSpec{}, errors.Errorf("unable to get storage '%s'", storageName)
+			return ddsv1.BackupStorageSpec{}, errors.Errorf("unable to get storage '%s'", storageName)
 		}
 		return storage, nil
 	}
-	var azure psmdbv1.BackupStorageAzureSpec
-	var s3 psmdbv1.BackupStorageS3Spec
-	storageType := psmdbv1.BackupStorageS3
+	var azure ddsv1.BackupStorageAzureSpec
+	var s3 ddsv1.BackupStorageS3Spec
+	storageType := ddsv1.BackupStorageS3
 
 	if cr.Spec.BackupSource.Azure != nil {
-		storageType = psmdbv1.BackupStorageAzure
+		storageType = ddsv1.BackupStorageAzure
 		azure = *cr.Spec.BackupSource.Azure
 	} else if cr.Spec.BackupSource.S3 != nil {
 		s3 = *cr.Spec.BackupSource.S3
 	}
-	return psmdbv1.BackupStorageSpec{
+	return ddsv1.BackupStorageSpec{
 		Type:  storageType,
 		S3:    s3,
 		Azure: azure,
 	}, nil
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) getBackup(ctx context.Context, cr *psmdbv1.PerconaServerMongoDBRestore) (*psmdbv1.PerconaServerMongoDBBackup, error) {
+func (r *ReconcilePerconaServerMongoDBRestore) getBackup(ctx context.Context, cr *ddsv1.PerconaServerMongoDBRestore) (*ddsv1.PerconaServerMongoDBBackup, error) {
 	if len(cr.Spec.BackupName) == 0 && cr.Spec.BackupSource != nil {
 		s := strings.Split(cr.Spec.BackupSource.Destination, "/")
 		backupName := s[len(s)-1]
 
-		return &psmdbv1.PerconaServerMongoDBBackup{
+		return &ddsv1.PerconaServerMongoDBBackup{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      cr.Name,
 				Namespace: cr.Namespace,
 			},
-			Spec: psmdbv1.PerconaServerMongoDBBackupSpec{
+			Spec: ddsv1.PerconaServerMongoDBBackupSpec{
 				ClusterName: cr.Spec.ClusterName,
 				StorageName: cr.Spec.StorageName,
 			},
-			Status: psmdbv1.PerconaServerMongoDBBackupStatus{
+			Status: ddsv1.PerconaServerMongoDBBackupStatus{
 				Type:        cr.Spec.BackupSource.Type,
-				State:       psmdbv1.BackupStateReady,
+				State:       ddsv1.BackupStateReady,
 				Destination: cr.Spec.BackupSource.Destination,
 				StorageName: cr.Spec.StorageName,
 				S3:          cr.Spec.BackupSource.S3,
@@ -227,7 +227,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) getBackup(ctx context.Context, cr
 		}, nil
 	}
 
-	backup := &psmdbv1.PerconaServerMongoDBBackup{}
+	backup := &ddsv1.PerconaServerMongoDBBackup{}
 	err := r.client.Get(ctx, types.NamespacedName{
 		Name:      cr.Spec.BackupName,
 		Namespace: cr.Namespace,
@@ -236,7 +236,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) getBackup(ctx context.Context, cr
 	return backup, err
 }
 
-func (r *ReconcilePerconaServerMongoDBRestore) updateStatus(ctx context.Context, cr *psmdbv1.PerconaServerMongoDBRestore) error {
+func (r *ReconcilePerconaServerMongoDBRestore) updateStatus(ctx context.Context, cr *ddsv1.PerconaServerMongoDBRestore) error {
 	var backoff = wait.Backoff{
 		Steps:    5,
 		Duration: 500 * time.Millisecond,
@@ -245,7 +245,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) updateStatus(ctx context.Context,
 	}
 
 	err := retry.OnError(backoff, func(error) bool { return true }, func() error {
-		c := &psmdbv1.PerconaServerMongoDBRestore{}
+		c := &ddsv1.PerconaServerMongoDBRestore{}
 
 		err := r.client.Get(ctx, types.NamespacedName{Name: cr.Name, Namespace: cr.Namespace}, c)
 		if err != nil {
@@ -260,7 +260,7 @@ func (r *ReconcilePerconaServerMongoDBRestore) updateStatus(ctx context.Context,
 		}
 
 		// ensure status is updated
-		c = &psmdbv1.PerconaServerMongoDBRestore{}
+		c = &ddsv1.PerconaServerMongoDBRestore{}
 		err = r.client.Get(ctx, types.NamespacedName{Name: cr.Name, Namespace: cr.Namespace}, c)
 		if err != nil {
 			return err

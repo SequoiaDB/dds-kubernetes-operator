@@ -1,47 +1,11 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: some-name
 spec:
   #platform: openshift
   image:
   imagePullPolicy: Always
-
-  backup:
-    enabled: true
-    image: perconalab/percona-server-mongodb-operator:main-backup
-    storages:
-      aws-s3:
-        type: s3
-        s3:
-          credentialsSecret: aws-s3-secret
-          region: us-east-1
-          bucket: operator-testing
-          prefix: psmdb
-          insecureSkipTLSVerify: false
-      minio:
-        type: s3
-        s3:
-          credentialsSecret: minio-secret
-          region: us-east-1
-          bucket: operator-testing
-          endpointUrl: http://minio-service:9000/
-          insecureSkipTLSVerify: false
-      gcp-cs:
-        type: s3
-        s3:
-          credentialsSecret: gcp-cs-secret
-          region: us-east-1
-          bucket: operator-testing
-          prefix: psmdb
-          endpointUrl: https://storage.googleapis.com
-          insecureSkipTLSVerify: false
-      azure-blob:
-        type: azure
-        azure:
-          container: operator-testing
-          prefix: psmdb
-          credentialsSecret: azure-secret
 
   secrets:
     users: some-users
@@ -69,7 +33,7 @@ spec:
           vault:
             serverName: vault-service
             port: 8200
-            tokenFile: /etc/mongodb-vault/token
+            tokenFile: /etc/dds-vault/token
             secret: secret/data/dc/cluster1/cfg
             disableTLSForTesting: true
 
@@ -102,11 +66,10 @@ spec:
         mode: off
       security:
         enableEncryption: true
-        redactClientLogData: false
         vault:
           serverName: vault-service
           port: 8200
-          tokenFile: /etc/mongodb-vault/token
+          tokenFile: /etc/dds-vault/token
           secret: secret/data/dc/cluster1/rs0
           disableTLSForTesting: true
       setParameter:

@@ -1,102 +1,131 @@
-# Percona Operator for MongoDB
+# sequoiadb-dds-kubernetes-operator
 
-![Percona Kubernetes Operators](kubernetes.svg)
+## 概述
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-![Docker Pulls](https://img.shields.io/docker/pulls/percona/percona-server-mongodb-operator)
-![Docker Image Size (latest by date)](https://img.shields.io/docker/image-size/percona/percona-server-mongodb-operator)
-![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/percona/percona-server-mongodb-operator)
-![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/percona/percona-server-mongodb-operator)
-[![Go Report Card](https://goreportcard.com/badge/github.com/percona/percona-server-mongodb-operator)](https://goreportcard.com/report/github.com/percona/percona-server-mongodb-operator)
+用以支持 SequoiaDB-DDS 在 kubernetes 上部署及运维的 operator
 
-[Percona Server for MongoDB](https://www.percona.com/software/mongodb/percona-server-for-mongodb) (PSMDB) is an open-source enterprise MongoDB solution that helps you to ensure data availability for your applications while improving security and simplifying the development of new applications in the most demanding public, private, and hybrid cloud environments.
+## 工程介绍
 
-Based on our best practices for deployment and configuration, [Percona Operator for MongoDB](https://www.percona.com/doc/kubernetes-operator-for-psmongodb/index.html) contains everything you need to quickly and consistently deploy and scale Percona Server for MongoDB instances into a Kubernetes cluster on-premises or in the cloud. It provides the following capabilities:
+```
+├── build                  # 存放构建镜像的相关脚本
+├── clientcmd              # 在 pod 中执行 cmd 的接口
+├── cmd                    # 代码入口
+│   ├── dds-healthcheck       # dds 节点 healthcheck 工具代码入口
+│   └── manager               # dds operator 代码入口
+├── config                 # crd 相关配置文件
+├── deploy                 # 用于部署、使用的相关配置示例文件
+├── e2e-tests              # 功能测试用例
+│   ├── run                   # 用例执行总入口
+│   └── ...
+├── healthcheck            # healthcheck 工具代码实现
+├── Makefile               # 编译脚本
+├── pkg                    # dds operator 代码实现
+│   ├── apis                  # api 资源实现
+│   ├── controller            # controller 实现
+│   └── ...
+├── version                # 版本信息
+└── ...
+```
 
-- Easy deployment with no single point of failure
-- Sharding support
-- Scheduled and manual backups
-- Integrated monitoring with [Percona Monitoring and Management](https://www.percona.com/software/database-tools/percona-monitoring-and-management)
-- Smart Update to keep your database software up to date automatically
-- Automated Password Rotation – use the standard Kubernetes API to enforce password rotation policies for system user
-- Private container image registries
+## 构建环境
 
-# Architecture
+* docker 24.0.7
+* make 4.1
+* go 1.20.5
 
-Percona Operators are based on the [Operator SDK](https://github.com/operator-framework/operator-sdk) and leverage Kubernetes primitives to follow best CNCF practices.
+## 构建镜像
 
-Please read more about architecture and design decisions [here](https://www.percona.com/doc/kubernetes-operator-for-psmongodb/architecture.html).
+从内网仓库获取基础镜像。如果基础镜像不存在，则可使用 ./build/Dockerfile-base 自行生成一个镜像（需要访问外网以下载依赖）
+```
+docker image pull <仓库地址>/sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0
+docker image tag <仓库地址>/sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0 sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0
+```
 
-# Quickstart installation
+本地构建
+```bash
+make build
+```
 
-## Helm
+发布镜像至内网镜像仓库
 
-Install the Operator:
+1.在镜像仓库中创建个人项目，如已有则无需创建
+
+2.使用个人的账号登录 docker
 
 ```bash
-helm install my-op percona/psmdb-operator
+docker login <仓库地址> -u <用户名> -p <密码>
 ```
 
-Install Percona Server for MongoDB:
+3.设置项目名、镜像版本、镜像仓库
 
 ```bash
-helm install my-db percona/psmdb-db
+export IMAGE_TAG_OWNER="<个人项目>"  # 默认为 sequoiadb
+export VERSION="<镜像版本>"          # 默认为代码分支名称
+export DOCKER_REGISTRY="<仓库地址>"  # 没有默认值，需要自行填写
+export DOCKER_PUSH=1                # 取值 0： 不发布；1：发布。默认为 0
 ```
 
-See more details in:
+4.构建镜像并发布
 
-- [Helm installation documentation](https://www.percona.com/doc/kubernetes-operator-for-psmongodb/helm.html)
-- [Operator helm chart parameter reference](https://github.com/percona/percona-helm-charts/blob/main/charts/psmdb-operator)
-- [Percona Server for MongoDB helm chart parameters reference](https://github.com/percona/percona-helm-charts/blob/main/charts/psmdb-db)
+```bash
+make build
+```
 
-## kubectl
+说明：更多构建选项参考 make help
 
-It usually takes two steps to deploy Percona Server for MongoDB on Kubernetes:
+## 测试执行
 
-Deploy the operator from `deploy/bundle.yaml`:
+### 单元测试用例
+
+单元测试与代码存放在一起，通过 vscode 直接运行即可。示例
+
+```
+./pkg/apis/dds/v1/
+├── dds_defaults.go
+├── dds_defaults_test.go   # 单元测试用例
+├── dds_types.go
+├── ...
+```
+
+### 功能测试用例
+
+功能测试用例位于 ./e2e-tests 目录。运行的环境准备、用例的执行方式参考 ./e2e-tests/README.md
+
+## 使用
+
+### 通过 kubectl 快速部署
+
+**Note:** 需要检查 bundle.yaml、cr-minimal 中的 dds 镜像、dds operator 镜像是否符合需要
+
+1.通过 `deploy/bundle.yaml` 部署 sequoiadb-dds-kubernetes-operator
 
 ```sh
-kubectl apply --server-side -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/main/deploy/bundle.yaml
+kubectl apply --server-side -f http://gitlab.sequoiadb.com/sequoiadb/sequoiadb-dds-kubernetes-operator/raw/main/deploy/bundle.yaml
 ```
 
-Deploy the database cluster itself from `deploy/cr.yaml
+2.以 `deploy/cr-minimal` 为例，部署一个简单的 sequoiadb-dds 集群
 
 ```sh
-kubectl apply -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/main/deploy/cr-minimal.yaml
+kubectl apply -f http://gitlab.sequoiadb.com/sequoiadb/sequoiadb-dds-kubernetes-operator/raw/main/deploy/cr-minimal.yaml
 ```
 
-See full documentation with examples and various advanced cases on [percona.com](https://www.percona.com/doc/kubernetes-operator-for-psmongodb/index.html).
+**Note:** 如果 k8s 集群没有 pv，则可将 `cr-minimal` 中的 persistentVolumeClaim 改为 emptyDir，示例如下：
 
-# Contributing
-
-Percona welcomes and encourages community contributions to help improve Percona Kubernetes Operator for Percona Server for MongoDB.
-
-See the [Contribution Guide](CONTRIBUTING.md) and [Building and Testing Guide](e2e-tests/README.md) for more information.
-
-# Join Percona Kubernetes Squad!                                                                           
-```                                                                                     
-                    %                        _____                
-                   %%%                      |  __ \                                          
-                 ###%%%%%%%%%%%%*           | |__) |__ _ __ ___ ___  _ __   __ _             
-                ###  ##%%      %%%%         |  ___/ _ \ '__/ __/ _ \| '_ \ / _` |            
-              ####     ##%       %%%%       | |  |  __/ | | (_| (_) | | | | (_| |            
-             ###        ####      %%%       |_|   \___|_|  \___\___/|_| |_|\__,_|           
-           ,((###         ###     %%%        _      _          _____                       _
-          (((( (###        ####  %%%%       | |   / _ \       / ____|                     | | 
-         (((     ((#         ######         | | _| (_) |___  | (___   __ _ _   _  __ _  __| | 
-       ((((       (((#        ####          | |/ /> _ </ __|  \___ \ / _` | | | |/ _` |/ _` |
-      /((          ,(((        *###         |   <| (_) \__ \  ____) | (_| | |_| | (_| | (_| |
-    ////             (((         ####       |_|\_\\___/|___/ |_____/ \__, |\__,_|\__,_|\__,_|
-   ///                ((((        ####                                  | |                  
- /////////////(((((((((((((((((########                                 |_|   Join @ percona.com/k8s   
+```sh
+      volumeSpec:
+        emptyDir: {}
+      #   persistentVolumeClaim:
+      #     resources:
+      #       requests:
+      #         storage: 3Gi
 ```
 
-You can get early access to new product features, invite-only ”ask me anything” sessions with Percona Kubernetes experts, and monthly swag raffles. Interested? Fill in the form at [percona.com/k8s](https://www.percona.com/k8s).
+3.查看 dds 节点与 dds operator pod
 
-# Roadmap
+```
+kubectl get pods
+```
 
-We have an experimental public roadmap which can be found [here](https://github.com/percona/roadmap/projects/1). Please feel free to contribute and propose new features by following the roadmap [guidelines](https://github.com/percona/roadmap).
+### Helm
 
-# Submitting Bug Reports
-
-If you find a bug in Percona Docker Images or in one of the related projects, please submit a report to that project's [JIRA](https://jira.percona.com/projects/K8SPSMDB/issues/K8SPSMDB-555?filter=allopenissues) issue tracker. Learn more about submitting bugs, new features ideas and improvements in the [Contribution Guide](CONTRIBUTING.md).
+待验证后补充

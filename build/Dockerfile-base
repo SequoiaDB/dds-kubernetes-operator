@@ -1,0 +1,8 @@
+# used to build the basic image for sequoiadb-dds-kubernetes-operator.
+# need to connect to exernal network to download dependencies.
+# image name: sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0
+FROM registry.access.redhat.com/ubi9/ubi-minimal AS ubi9
+RUN microdnf update -y && microdnf clean all
+
+
+# redhat 是否存在商务风险？换为 dds 一样的基础镜像

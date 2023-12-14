@@ -1,10 +1,10 @@
-apiVersion: psmdb.percona.com/v1
-kind: PerconaServerMongoDB
+apiVersion: dds.sequoiadb.com/v1
+kind: SequoiaDBDDSServer
 metadata:
   name: my-cluster-name
   finalizers:
-    - delete-psmdb-pods-in-order
-#    - delete-psmdb-pvc
+    - delete-dds-pods-in-order
+#    - delete-dds-pvc
 spec:
 #  platform: openshift
 #  clusterServiceDNSSuffix: svc.cluster.local
@@ -12,17 +12,16 @@ spec:
 #  pause: true
 #  unmanaged: false
   crVersion: 1.15.0
-  image: percona/percona-server-mongodb:6.0.9-7
+  image: sequoiadb/sequoiadb-dds:latest
   imagePullPolicy: Always
 #  tls:
 #    # 90 days in hours
 #    certValidityDuration: 2160h
 #  imagePullSecrets:
 #    - name: private-registry-credentials
-#  initImage: perconalab/percona-server-mongodb-operator:main
+#  initImage: sequoiadb/sequoiadb-dds-kubernetes-operator:main
 #  initContainerSecurityContext: {}
   allowUnsafeConfigurations: false
-  updateStrategy: SmartUpdate
 #  ignoreAnnotations:
 #    - service.beta.kubernetes.io/aws-load-balancer-backend-protocol
 #  ignoreLabels:
@@ -30,21 +29,10 @@ spec:
 #  multiCluster:
 #    enabled: true
 #    DNSSuffix: svc.clusterset.local
-  upgradeOptions:
-    versionServiceEndpoint: https://check.percona.com
-    apply: disabled
-    schedule: "0 2 * * *"
-    setFCV: false
   secrets:
     users: my-cluster-name-secrets
-    encryptionKey: my-cluster-name-mongodb-encryption-key
+    encryptionKey: my-cluster-name-dds-encryption-key
 #    vault: my-cluster-name-vault
-  pmm:
-    enabled: false
-    image: percona/pmm-client:2.39.0
-    serverHost: monitoring-service
-#    mongodParams: --environment=ENVIRONMENT
-#    mongosParams: --environment=ENVIRONMENT
   replsets:
   - name: rs0
     size: 3
@@ -52,7 +40,7 @@ spec:
 #    topologySpreadConstraints:
 #      - labelSelector:
 #          matchLabels:
-#            app.kubernetes.io/name: percona-server-mongodb
+#            app.kubernetes.io/name: sequoiadb-dds
 #        maxSkew: 1
 #        topologyKey: kubernetes.io/hostname
 #        whenUnsatisfiable: DoNotSchedule
@@ -63,7 +51,6 @@ spec:
 #      votes: 0
 #      priority: 0
 #    - host: 34.124.76.92
-#    # for more configuration fields refer to https://docs.mongodb.com/manual/reference/configuration-options/
 #    configuration: |
 #      net:
 #        tls:
@@ -133,8 +120,20 @@ spec:
 #      successThreshold: 1
 #      timeoutSeconds: 2
 #    runtimeClassName: image-rc
-#    sidecars:
-#    - image: busybox
+#   sidecars:
+#   - image: percona/mongodb_exporter:0.40.0
+#     name: mongodb-exporter
+#     ports:
+#     - containerPort: 9216
+#     args:
+#     - "--mongodb.uri"
+#     - "mongodb://clusterMonitor:clusterMonitor123456@localhost:27017"
+#     - "--mongodb.global-conn-pool"
+#     - "--web.listen-address"
+#     - ":9216"
+#     - "--collect-all"
+#     - "--discovering-mode"
+#   - image: busybox
 #      command: ["/bin/sh"]
 #      args: ["-c", "while true; do echo echo $(date -u) 'test' >> /dev/null; sleep 5;done"]
 #      name: rs-sidecar-1
@@ -214,7 +213,6 @@ spec:
 #      podSecurityContext: {}
 #      containerSecurityContext: {}
       size: 3
-#      # for more configuration fields refer to https://docs.mongodb.com/manual/reference/configuration-options/
 #      configuration: |
 #        operationProfiling:
 #          mode: slowOp
@@ -320,7 +318,7 @@ spec:
 #      topologySpreadConstraints:
 #        - labelSelector:
 #            matchLabels:
-#              app.kubernetes.io/name: percona-server-mongodb
+#              app.kubernetes.io/name: sequoiadb-dds
 #          maxSkew: 1
 #          topologyKey: kubernetes.io/hostname
 #          whenUnsatisfiable: DoNotSchedule
@@ -331,7 +329,6 @@ spec:
 #        votes: 0
 #        priority: 0
 #      - host: 34.124.76.95
-#      # for more configuration fields refer to https://docs.mongodb.com/manual/reference/configuration-options/
 #      configuration: |
 #        operationProfiling:
 #          mode: slowOp
@@ -375,6 +372,18 @@ spec:
 #        timeoutSeconds: 2
 #      runtimeClassName: image-rc
 #      sidecars:
+#      - image: percona/mongodb_exporter:0.40.0
+#        name: mongodb-exporter
+#        ports:
+#        - containerPort: 9216
+#        args:
+#        - "--mongodb.uri"
+#        - "mongodb://clusterMonitor:clusterMonitor123456@localhost:27017"
+#        - "--mongodb.global-conn-pool"
+#        - "--web.listen-address"
+#        - ":9216"
+#        - "--collect-all"
+#        - "--discovering-mode"
 #      - image: busybox
 #        command: ["/bin/sh"]
 #        args: ["-c", "while true; do echo echo $(date -u) 'test' >> /dev/null; sleep 5;done"]
@@ -424,11 +433,11 @@ spec:
 #      topologySpreadConstraints:
 #        - labelSelector:
 #            matchLabels:
-#              app.kubernetes.io/name: percona-server-mongodb
+#              app.kubernetes.io/name: sequoiadb-dds
 #          maxSkew: 1
 #          topologyKey: kubernetes.io/hostname
 #          whenUnsatisfiable: DoNotSchedule
-#      # for more configuration fields refer to https://docs.mongodb.com/manual/reference/configuration-options/
+
 #      configuration: |
 #        systemLog:
 #           verbosity: 1
@@ -470,6 +479,18 @@ spec:
 #        timeoutSeconds: 2
 #      runtimeClassName: image-rc
 #      sidecars:
+#      - image: percona/mongodb_exporter:0.40.0
+#        name: mongodb-exporter
+#        ports:
+#        - containerPort: 9216
+#        args:
+#        - "--mongodb.uri"
+#        - "mongodb://clusterMonitor:clusterMonitor123456@localhost:27017"
+#        - "--mongodb.global-conn-pool"
+#        - "--web.listen-address"
+#        - ":9216"
+#        - "--collect-all"
+#        - "--discovering-mode"
 #      - image: busybox
 #        command: ["/bin/sh"]
 #        args: ["-c", "while true; do echo echo $(date -u) 'test' >> /dev/null; sleep 5;done"]
@@ -497,78 +518,3 @@ spec:
 #        hostnames:
 #        - "host1"
 #        - "host2"
-
-  backup:
-    enabled: true
-    image: percona/percona-backup-mongodb:2.3.0
-    serviceAccountName: percona-server-mongodb-operator
-#    annotations:
-#      iam.amazonaws.com/role: role-arn
-#    resources:
-#      limits:
-#        cpu: "300m"
-#        memory: "0.5G"
-#      requests:
-#        cpu: "300m"
-#        memory: "0.5G"
-#    storages:
-#      s3-us-west:
-#        type: s3
-#        s3:
-#          bucket: S3-BACKUP-BUCKET-NAME-HERE
-#          credentialsSecret: my-cluster-name-backup-s3
-#          serverSideEncryption:
-#            kmsKeyID: 1234abcd-12ab-34cd-56ef-1234567890ab
-#            sseAlgorithm: aws:kms
-#            sseCustomerAlgorithm: AES256
-#            sseCustomerKey: Y3VzdG9tZXIta2V5
-#          region: us-west-2
-#          prefix: ""
-#          uploadPartSize: 10485760
-#          maxUploadParts: 10000
-#          storageClass: STANDARD
-#          insecureSkipTLSVerify: false
-#      minio:
-#        type: s3
-#        s3:
-#          bucket: MINIO-BACKUP-BUCKET-NAME-HERE
-#          region: us-east-1
-#          credentialsSecret: my-cluster-name-backup-minio
-#          endpointUrl: http://minio.psmdb.svc.cluster.local:9000/minio/
-#          insecureSkipTLSVerify: false
-#          prefix: ""
-#      azure-blob:
-#        type: azure
-#        azure:
-#          container: CONTAINER-NAME
-#          prefix: PREFIX-NAME
-#          credentialsSecret: SECRET-NAME
-    pitr:
-      enabled: false
-      oplogOnly: false
-#      oplogSpanMin: 10
-      compressionType: gzip
-      compressionLevel: 6
-#    tasks:
-#      - name: daily-s3-us-west
-#        enabled: true
-#        schedule: "0 0 * * *"
-#        keep: 3
-#        storageName: s3-us-west
-#        compressionType: gzip
-#        compressionLevel: 6
-#      - name: weekly-s3-us-west
-#        enabled: false
-#        schedule: "0 0 * * 0"
-#        keep: 5
-#        storageName: s3-us-west
-#        compressionType: gzip
-#        compressionLevel: 6
-#      - name: weekly-s3-us-west-physical
-#        enabled: false
-#        schedule: "0 5 * * 0"
-#        keep: 5
-#        type: physical
-#        storageName: s3-us-west
-#        compressionType: gzip
-#        compressionLevel: 6
