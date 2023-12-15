@@ -15,7 +15,7 @@
 package pod
 
 import (
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/db"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/db"
 )
 
 type TaskType string

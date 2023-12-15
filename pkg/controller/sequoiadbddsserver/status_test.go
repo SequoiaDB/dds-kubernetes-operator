@@ -14,9 +14,9 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	mcs "sigs.k8s.io/mcs-api/pkg/apis/v1alpha1"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	fakeBackup "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup/fake"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	fakeBackup "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/backup/fake"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 // creates a fake client to mock API calls with the mock objects

@@ -42,8 +42,8 @@ desc 'check if all 5 Pods started'
 wait_for_running $cluster 5
 
 desc 'check if PVC created'
-compare_kubectl pvc/mongod-data-$cluster-3
-compare_kubectl pvc/mongod-data-$cluster-4
+compare_kubectl pvc/dds-data-$cluster-3
+compare_kubectl pvc/dds-data-$cluster-4
 
 desc 'check data consistency for new Pods'
 compare_mongo_cmd "find" "myApp:myPass@$cluster-3.$cluster.$namespace"

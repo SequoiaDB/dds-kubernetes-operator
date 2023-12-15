@@ -6,9 +6,9 @@ import (
 	"github.com/pkg/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/tls"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/tls"
 )
 
 type Credentials struct {

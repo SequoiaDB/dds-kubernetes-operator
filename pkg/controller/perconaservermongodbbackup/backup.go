@@ -8,8 +8,8 @@ import (
 
 	"github.com/percona/percona-backup-mongodb/pbm"
 	"github.com/pkg/errors"
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"

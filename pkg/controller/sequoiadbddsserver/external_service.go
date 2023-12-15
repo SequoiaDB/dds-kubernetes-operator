@@ -11,9 +11,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/pkg/errors"
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/mcs"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/mcs"
 )
 
 func (r *ReconcileSequoiaDBDDSServer) ensureExternalServices(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.ReplsetSpec, podList *corev1.PodList) ([]corev1.Service, error) {

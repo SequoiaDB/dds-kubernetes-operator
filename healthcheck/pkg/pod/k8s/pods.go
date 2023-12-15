@@ -19,8 +19,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/pod"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/pod"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 )

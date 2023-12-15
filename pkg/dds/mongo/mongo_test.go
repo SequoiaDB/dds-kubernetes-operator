@@ -3,7 +3,7 @@ package mongo_test
 import (
 	"testing"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
 )
 
 func TestVoting(t *testing.T) {

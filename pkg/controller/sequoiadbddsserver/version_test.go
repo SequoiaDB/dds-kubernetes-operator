@@ -22,10 +22,10 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	"github.com/percona/percona-backup-mongodb/pbm"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis"
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/k8s"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/k8s"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 func Test_majorUpgradeRequested(t *testing.T) {

@@ -3,7 +3,9 @@ kind: SequoiaDBDDSServer
 metadata:
   name: some-name
 spec:
-  crVersion: 1.14.0
+  # crVersion: 1.14.0
+  image:
+  imagePullPolicy: Always
   allowUnsafeConfigurations: true
   replsets:
   - affinity:
@@ -151,7 +153,8 @@ spec:
       affinity:
         antiAffinityTopologyKey: kubernetes.io/hostname
       expose:
-        exposeType: LoadBalancer
+        exposeType: ClusterIP
+        # exposeType: LoadBalancer
         serviceAnnotations:
           networking.gke.io/load-balancer-type: Internal
       podDisruptionBudget:

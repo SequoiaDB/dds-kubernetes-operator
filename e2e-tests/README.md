@@ -15,6 +15,7 @@
 如需要在 Openshift 上测试 dds，则安装
 * [oc](https://docs.openshift.com/container-platform/4.7/cli_reference/openshift_cli/getting-started-cli.html) - Openshift command-line tool
 
+
 ## 测试
 
 指定仓库。以便用例中依赖的各种镜像能够被正确获取

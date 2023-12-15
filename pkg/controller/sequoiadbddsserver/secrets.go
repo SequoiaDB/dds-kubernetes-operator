@@ -12,9 +12,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/secret"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/secret"
 )
 
 func getUserSecret(ctx context.Context, cl client.Reader, cr *api.SequoiaDBDDSServer, name string) (corev1.Secret, error) {

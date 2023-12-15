@@ -1,4 +1,4 @@
-module github.com/sequoiadb/sequoiadb-dds-kubernetes-operator
+module go.sequoiadb.com/sequoiadb-dds-kubernetes-operator
 
 go 1.20
 

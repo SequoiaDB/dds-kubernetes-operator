@@ -19,8 +19,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/db"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/pod"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/db"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg/pod"
 	corev1 "k8s.io/api/core/v1"
 )
 

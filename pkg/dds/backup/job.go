@@ -11,7 +11,7 @@ import (
 
 	"github.com/percona/percona-backup-mongodb/pbm"
 	"github.com/pkg/errors"
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
 )
 
 func BackupCronJob(cr *api.SequoiaDBDDSServer, task *api.BackupTaskSpec) (batchv1.CronJob, error) {

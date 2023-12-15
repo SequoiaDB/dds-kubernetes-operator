@@ -21,7 +21,7 @@ main() {
 
 	desc 'check if service and pvc created with expected config'
 	compare_kubectl service/$cluster
-	compare_kubectl "pvc/mongod-data-one-pod-rs0-0"
+	compare_kubectl "pvc/dds-data-one-pod-rs0-0"
 
 	desc 'check system log'
 	run_mongo \

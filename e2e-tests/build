@@ -16,17 +16,6 @@ if [[ ${DOCKER_SQUASH:1} == 1 ]]; then
 	squash="--squash"
 fi
 
-guess_arch() {
-    os_arch=$(arch)
-    if [ "$os_arch" == 'x86_64' ]; then
-        echo 'amd64'
-    elif [ "$os_arch" == 'aarch64' ]; then
-        echo 'arm64'
-    else
-        echo 'amd64'
-    fi
-}
-
 GO_ARCH=$(guess_arch)
 
 build_operator() {

@@ -26,10 +26,10 @@ import (
 	"go.uber.org/zap/zapcore"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/tools/db"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/tools/tool"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/tools/db"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/tools/tool"
 )
 
 var (

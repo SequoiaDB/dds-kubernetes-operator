@@ -35,13 +35,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/source"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/clientcmd"
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/secret"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/util"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/clientcmd"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/secret"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/util"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 var secretFileMode int32 = 288

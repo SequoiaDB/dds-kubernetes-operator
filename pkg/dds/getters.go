@@ -11,9 +11,9 @@ import (
 	mcsv1alpha1 "sigs.k8s.io/mcs-api/pkg/apis/v1alpha1"
 
 	"github.com/pkg/errors"
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/mcs"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/mcs"
 )
 
 func clusterLabels(cr *api.SequoiaDBDDSServer) map[string]string {
@@ -82,7 +82,7 @@ func getRSPods(ctx context.Context, k8sclient client.Client, cr *api.SequoiaDBDD
 		if trimOutdated && rs != nil {
 			// `k8sclient.List` returns unsorted list of pods
 			// We should sort pods to truncate pods that are going to be deleted during resize
-			// More info: https://github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pull/1323#issue-1904904799
+			// More info: https://go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pull/1323#issue-1904904799
 			sort.Slice(pods.Items, func(i, j int) bool {
 				return pods.Items[i].Name < pods.Items[j].Name
 			})

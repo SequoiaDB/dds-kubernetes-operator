@@ -36,7 +36,7 @@ fail_pod() {
 	kubectl_bin patch dds ${cluster%%-rs0} \
 		--type='json' \
 		-p='[{"op": "replace", "path": "/spec/replsets/0/size", "value": 3}]'
-	sleep 60 # operator is chaosed for 60 sec
+	sleep 90 # operator is chaosed for 60 sec
 
 	local pod=$(get_operator_pod)
 	local restart_count_after=$(kubectl_bin get pod ${OPERATOR_NS:+-n $OPERATOR_NS} ${pod} -ojsonpath='{.status.containerStatuses[0].restartCount}')

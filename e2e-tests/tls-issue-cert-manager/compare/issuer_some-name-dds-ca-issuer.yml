@@ -2,7 +2,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   generation: 1
-  name: some-name-psmdb-ca-issuer
+  name: some-name-dds-ca-issuer
   ownerReferences:
     - blockOwnerDeletion: true
       controller: true

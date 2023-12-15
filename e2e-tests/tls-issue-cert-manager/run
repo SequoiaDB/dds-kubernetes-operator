@@ -6,6 +6,9 @@ test_dir=$(realpath $(dirname $0))
 . "${test_dir}/../functions"
 set_debug
 
+os_arch=$(guess_arch)
+cmctl_tool="${test_dir}/../tool/cmctl/${os_arch}/cmctl"
+
 renew-certificate() {
 	certificate="$1"
 
@@ -50,11 +53,15 @@ check_secret_data_key() {
 
 deploy_cmctl() {
 	local service_account="cmctl"
+	local client_container=""
 
 	$sed -e "s/sequoiadb-dds-kubernetes-operator/$service_account/g" "${src_dir}/deploy/rbac.yaml" \
 		| yq '(select(.rules).rules[] | select(contains({"apiGroups": ["cert-manager.io"]}))).resources += "certificates/status"' \
 		| kubectl_bin apply -f -
 	kubectl_bin apply -f "$conf_dir/cmctl.yml"
+
+	client_container=$(kubectl_bin get pods --selector=name=cmctl -o 'jsonpath={.items[].metadata.name}')
+	kubectl_bin cp $cmctl_tool  $namespace/${client_container}:/tmp
 }
 
 main() {

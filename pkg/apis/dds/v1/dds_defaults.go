@@ -12,9 +12,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/mcs"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/util/numstr"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/mcs"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/util/numstr"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 // DefaultDNSSuffix is a default dns suffix for the cluster service
