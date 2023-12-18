@@ -13,9 +13,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	ddsv1 "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	ddsv1 "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 func (r *ReconcilePerconaServerMongoDBRestore) reconcileLogicalRestore(ctx context.Context, cr *ddsv1.PerconaServerMongoDBRestore, bcp *ddsv1.PerconaServerMongoDBBackup) (ddsv1.PerconaServerMongoDBRestoreStatus, error) {

@@ -9,7 +9,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
 )
 
 func container(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.ReplsetSpec, name string, resources corev1.ResourceRequirements,

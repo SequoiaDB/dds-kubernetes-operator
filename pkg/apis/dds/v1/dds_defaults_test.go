@@ -3,8 +3,8 @@ package v1_test
 import (
 	"testing"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 	"github.com/stretchr/testify/assert"
 	corevs "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

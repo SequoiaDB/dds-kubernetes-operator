@@ -20,8 +20,8 @@ import (
 
 	"github.com/alecthomas/kingpin"
 	"github.com/pkg/errors"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/pkg"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
 )
 
 var (

@@ -62,7 +62,7 @@ compare_mongo_cmd "find" "myApp:myPass@$cluster-1.$cluster.$namespace"
 compare_mongo_cmd "find" "myApp:myPass@$cluster-2.$cluster.$namespace"
 
 desc 'check number of connections'
-conn_count=$(run_mongo 'db.serverStatus().connections.current' "clusterAdmin:clusterAdmin123456@$cluster.$namespace" | egrep -v 'I NETWORK|W NETWORK|Error saving history file|Unable to reach primary for set|Implicit session:|versions do not match|bye|DDS|connecting to:|set character set|Implicit session:|MongoDB server version:|Warning:|shell has been deprecated|pcoming release|For installation instructions|docs.mongodb.com|warnings|Access control is not enabled|---|================')
+conn_count=$(run_mongo 'db.serverStatus().connections.current' "clusterAdmin:clusterAdmin123456@$cluster.$namespace" | egrep -v "I NETWORK|W NETWORK|Error saving history file|Unable to reach primary for set|Implicit session:|versions do not match|bye|$SIKP_DDS_SHELL_MSG")
 if [ ${conn_count} -gt ${max_conn} ]; then
 	exit 1
 fi

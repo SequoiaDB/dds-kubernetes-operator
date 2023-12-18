@@ -23,8 +23,8 @@ import (
 
 	"github.com/pkg/errors"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/backup"
 )
 
 type BackupScheduleJob struct {

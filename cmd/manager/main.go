@@ -26,10 +26,10 @@ import (
 	metricsServer "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/controller"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/k8s"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/mcs"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/controller"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/k8s"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/mcs"
 )
 
 var (

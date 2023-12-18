@@ -23,7 +23,7 @@ import (
 	mgo "go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
 )
 
 var (

@@ -22,9 +22,9 @@ import (
 	k8sversion "k8s.io/apimachinery/pkg/version"
 	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/mcs"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/util/numstr"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/mcs"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/util/numstr"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object

@@ -349,16 +349,16 @@ pipeline {
             steps {
                 sh """
                     mkdir -p $WORKSPACE/src/github.com/percona
-                    ln -s $WORKSPACE $WORKSPACE/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator
+                    ln -s $WORKSPACE $WORKSPACE/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator
                     sg docker -c "
                         docker run \
                             --rm \
-                            -v $WORKSPACE/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator:/go/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator \
-                            -w /go/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator \
+                            -v $WORKSPACE/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator:/go/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator \
+                            -w /go/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator \
                             -e GOFLAGS='-buildvcs=false' \
                             golang:1.19 sh -c '
                                 go install github.com/google/go-licenses@v1.0.0;
-                                /go/bin/go-licenses csv github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/cmd/manager \
+                                /go/bin/go-licenses csv go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/cmd/manager \
                                     | cut -d , -f 3 \
                                     | sort -u \
                                     > go-licenses-new || :
@@ -377,14 +377,14 @@ pipeline {
             steps {
                 sh '''
                     mkdir -p $WORKSPACE/src/github.com/percona
-                    ln -s $WORKSPACE $WORKSPACE/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator
+                    ln -s $WORKSPACE $WORKSPACE/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator
                     sg docker -c "
                         docker run \
                             --rm \
-                            -v $WORKSPACE/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator:/go/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator \
-                            -w /go/src/github.com/sequoiadb/sequoiadb-dds-kubernetes-operator \
+                            -v $WORKSPACE/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator:/go/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator \
+                            -w /go/src/go.sequoiadb.com/sequoiadb-dds-kubernetes-operator \
                             -e GOFLAGS='-buildvcs=false' \
-                            golang:1.19 sh -c 'go build -v -o percona-server-mongodb-operator github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/cmd/manager'
+                            golang:1.19 sh -c 'go build -v -o percona-server-mongodb-operator go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/cmd/manager'
                     "
                 '''
 

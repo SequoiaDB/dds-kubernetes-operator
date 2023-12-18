@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/versionserviceclient"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/versionserviceclient/models"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/versionserviceclient/version_service"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/versionserviceclient"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/versionserviceclient/models"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/versionserviceclient/version_service"
 )
 
 const productName = "dds-operator"

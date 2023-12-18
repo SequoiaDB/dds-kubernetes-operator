@@ -23,8 +23,8 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck/tools/db"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck/tools/db"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
 )
 
 // OkMemberStates is a slice of acceptable replication member states

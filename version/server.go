@@ -9,7 +9,7 @@ import (
 	k8sversion "k8s.io/apimachinery/pkg/version"
 	"k8s.io/client-go/rest"
 
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/clientcmd"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/clientcmd"
 )
 
 type Platform string

@@ -1,7 +1,7 @@
 package controller
 
 import (
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/controller/sequoiadbddsserver"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/controller/sequoiadbddsserver"
 )
 
 func init() {

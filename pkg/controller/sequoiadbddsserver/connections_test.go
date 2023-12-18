@@ -18,11 +18,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
-	mongoFake "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo/fake"
-	"github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/version"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo"
+	mongoFake "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/dds/mongo/fake"
+	"go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/version"
 )
 
 // TestConnectionLeaks aims to cover every initialization of a connection to the MongoDB database.

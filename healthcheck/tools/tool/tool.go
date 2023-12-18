@@ -21,7 +21,7 @@ import (
 	"runtime"
 
 	"github.com/alecthomas/kingpin"
-	tools "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/healthcheck"
+	tools "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/healthcheck"
 )
 
 // Author is the author used by kingpin

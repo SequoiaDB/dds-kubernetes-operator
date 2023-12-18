@@ -28,4 +28,6 @@ run_mongos \
 	"myApp:myPass@$cluster-mongos.$namespace"
 # compare_mongos_cmd "find" "myApp:myPass@$cluster-mongos.$namespace"
 
+desc 'test passed'
+
 destroy $namespace

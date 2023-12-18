@@ -9,7 +9,9 @@ REGISTRY=${REGISTRY:-""}
 IMAGE=${IMAGE:-"${REGISTRY:+$REGISTRY/}sequoiadb/sequoiadb-dds-kubernetes-operator:${GIT_BRANCH}"}
 IMAGE_DDS=${IMAGE_DDS:-"${REGISTRY:+$REGISTRY/}sequoiadb/sequoiadb-dds:latest"}
 
-SIKP_DDS_SHELL_MSG="DDS|connecting to:|set character set|Implicit session:|MongoDB server version:|Warning:|shell has been deprecated|pcoming release|For installation instructions|docs.mongodb.com|warnings|Access control is not enabled|---|================"
+SIKP_DDS_SHELL_MSG="DDS|connecting to:|set character set|Implicit session:|MongoDB server version:|Warning:|shell has been deprecated|pcoming release|For installation instructions|docs.mongodb.com|warnings|Access control is not enabled|Protocol not available|---|================"
+HELM_REPO="oci://${REGISTRY}/yangqincheng"
+HELM_REPO_CA_FILE=${HELM_REPO_CA_FILE:-""}
 
 tmp_dir=$(mktemp -d)
 sed=$(which gsed || which sed)
@@ -227,8 +229,9 @@ deploy_operator() {
 deploy_minio() {
 	desc 'install Minio'
 	helm uninstall minio-service || :
-	helm repo remove minio || :
-	helm repo add minio https://helm.min.io/
+	echo "minio-service not exist"
+	# helm repo remove minio || :
+	# helm repo add minio https://helm.min.io/
 	# kubectl_bin delete pvc minio-service --force
 	retry 10 60 helm install minio-service \
 		--version 8.0.5 \
@@ -240,7 +243,8 @@ deploy_minio() {
 		--set environment.MINIO_REGION=us-east-1 \
 		--set environment.MINIO_HTTP_TRACE=/tmp/trace.log \
 		--set securityContext.enabled=false \
-		minio/minio
+		${HELM_REPO}/minio \
+		--ca-file $HELM_REPO_CA_FILE
 	MINIO_POD=$(kubectl_bin get pods --selector=release=minio-service -o 'jsonpath={.items[].metadata.name}')
 	wait_pod $MINIO_POD
 
@@ -249,69 +253,22 @@ deploy_minio() {
 	fi
 }
 
-deploy_vault() {
-	name=${1:-vault-service}
-
-	desc "install Vault $name"
-	helm uninstall vault-service || :
-	helm repo remove hashicorp || :
-	helm repo add hashicorp https://helm.releases.hashicorp.com
-
-	destroy_vault
-
-	if [[ -n ${OPENSHIFT} ]]; then
-		oc patch clusterrole system:auth-delegator --type='json' -p '[{"op":"add","path":"/rules/-", "value":{"apiGroups":["security.openshift.io"], "resourceNames": ["privileged"], "resources":["securitycontextconstraints"],"verbs":["use"]}}]'
-
-		retry 10 60 helm install $name hashicorp/vault \
-			--disable-openapi-validation \
-			--set dataStorage.enabled=false \
-			--set global.openshift=true \
-			--set injector.image.repository="docker.io/hashicorp/vault-k8s" \
-			--set injector.agentImage.repository="docker.io/hashicorp/vault" \
-			--set server.image.repository="docker.io/hashicorp/vault"
-	else
-		retry 10 60 helm install $name hashicorp/vault \
-			--disable-openapi-validation \
-			--set dataStorage.enabled=false
-	fi
-
-	until kubectl_bin get pod/vault-service-0 -o jsonpath='{.status.phase}' 2>/dev/null | grep 'Running'; do
-		sleep 1
-	done
-
-	kubectl_bin exec pod/vault-service-0 -- vault operator init -key-shares=1 -key-threshold=1 -format=json >"${tmp_dir}"/vault-init
-	local unsealKey=$(jq -r ".unseal_keys_b64[]" <"${tmp_dir}"/vault-init)
-	local token=$(jq -r ".root_token" <"${tmp_dir}"/vault-init)
-	kubectl_bin exec pod/vault-service-0 -- vault operator unseal "${unsealKey}"
-	kubectl_bin exec -it pod/vault-service-0 -- sh <<EOF
-vault login "${token}"
-vault secrets enable -path secret kv-v2
-EOF
-	kubectl_bin create secret generic vault-secret --from-literal=token="${token}"
-}
-
-destroy_vault() {
-	local vault_ns=$(helm list --all-namespaces --filter vault-service | tail -n1 | awk -F' ' '{print $2}' | sed 's/NAMESPACE//')
-
-	desc 'destroy vault'
-	for i in $(kubectl api-resources | grep vault | awk '{print $1}'); do timeout 30 kubectl delete ${i} --all --all-namespaces || :; done
-	if [ -n "${vault_ns}" ]; then
-		helm uninstall vault-service --namespace ${vault_ns} || :
-	fi
-	timeout 30 kubectl delete crd $(kubectl get crd | grep 'vault' | awk '{print $1}') || :
-	timeout 30 kubectl delete clusterrolebinding $(kubectl get clusterrolebinding | grep 'vault' | awk '{print $1}') || :
-	timeout 30 kubectl delete clusterrole $(kubectl get clusterrole | grep 'vault' | awk '{print $1}') || :
-	timeout 30 kubectl delete mutatingwebhookconfiguration $(kubectl get mutatingwebhookconfiguration | grep 'vault' | awk '{print $1}') || :
-}
-
 deploy_chaos_mesh() {
 	local chaos_mesh_ns=$1
 
 	destroy_chaos_mesh
 
 	desc 'install chaos-mesh'
-	helm repo add chaos-mesh https://charts.chaos-mesh.org
-	helm install chaos-mesh chaos-mesh/chaos-mesh --namespace=${chaos_mesh_ns} --set chaosDaemon.runtime=containerd --set chaosDaemon.socketPath=/run/containerd/containerd.sock --set dashboard.create=false --version 2.5.1
+	# helm repo add chaos-mesh https://charts.chaos-mesh.org
+	helm install chaos-mesh ${HELM_REPO}/chaos-mesh \
+	  --ca-file ${HELM_REPO_CA_FILE} \
+	  --namespace=${chaos_mesh_ns} \
+	  --set chaosDaemon.runtime=containerd \
+	  --set chaosDaemon.socketPath=/run/containerd/containerd.sock \
+	  --set dashboard.create=false \
+	  --set images.registry=${REGISTRY}/ghcr.io \
+	  --version 2.5.1
+
 	sleep 10
 }
 
@@ -884,7 +841,7 @@ getSecretData() {
 check_mongo_auth() {
 	local uri="$1"
 
-	ping=$(run_mongo "db.runCommand({ ping: 1 }).ok" "$uri" "mongodb" "" "--quiet" | egrep -v 'I NETWORK|W NETWORK|Error saving history file|Unable to reach primary for set|Implicit session:|versions do not match|Error saving history file:|DDS|connecting to:|set character set|Implicit session:|MongoDB server version:|Warning:|shell has been deprecated|pcoming release|For installation instructions|docs.mongodb.com|warnings|Access control is not enabled|---|================')
+	ping=$(run_mongo "db.runCommand({ ping: 1 }).ok" "$uri" "mongodb" "" "--quiet" | egrep -v "I NETWORK|W NETWORK|Error saving history file|Unable to reach primary for set|Implicit session:|versions do not match|Error saving history file:|$SIKP_DDS_SHELL_MSG")
 	desc "ping return"
 	if [ "${ping}" != "1" ]; then
 		return 1
@@ -896,7 +853,7 @@ wait_cluster_consistency() {
 	local wait_time=${2:-32}
 
 	retry=0
-	sleep 7 # wait for two reconcile loops ;)  3 sec x 2 times + 1 sec = 7 seconds
+	sleep 11 # wait for two reconcile loops ;)  5 sec x 2 times + 1 sec = 11 seconds
 	echo -n 'waiting for cluster readyness'
 	until [[ "$(kubectl_bin get dds "${cluster_name}" -o jsonpath='{.status.state}')" == "ready" ]]; do
 		let retry+=1
@@ -1001,4 +958,15 @@ insert_data_mongos() {
 		"use ${db_name}\n db.test.insert({ x: ${data} })" \
 		"myApp:myPass@$cluster-mongos.$namespace" "" "" \
 		"$flags"
+}
+
+guess_arch() {
+    os_arch=$(arch)
+    if [ "$os_arch" == 'x86_64' ]; then
+        echo 'amd64'
+    elif [ "$os_arch" == 'aarch64' ]; then
+        echo 'arm64'
+    else
+        echo 'amd64'
+    fi
 }

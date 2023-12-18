@@ -12,7 +12,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	api "github.com/sequoiadb/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
+	api "go.sequoiadb.com/sequoiadb-dds-kubernetes-operator/pkg/apis/dds/v1"
 )
 
 func MongosStatefulset(cr *api.SequoiaDBDDSServer) *appsv1.StatefulSet {
@@ -204,7 +204,7 @@ func mongosContainer(cr *api.SequoiaDBDDSServer, useConfigFile bool, cfgInstance
 		},
 		Env: []corev1.EnvVar{
 			{
-				Name:  "SEQUOIDB_DDS_PORT",
+				Name:  "SEQUOIADB_DDS_PORT",
 				Value: strconv.Itoa(int(cr.Spec.Sharding.Mongos.Port)),
 			},
 		},
