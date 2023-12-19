@@ -12,7 +12,7 @@ check_balancer() {
 
 	local balancer_running
 	balancer_running=$(run_mongos 'db.adminCommand({balancerStatus: 1}).mode' "clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" \
-		| grep -E -v "|Implicit session:|versions do not match|Error saving history file:|bye|$SIKP_DDS_SHELL_MSG")
+		| grep -E -v "Implicit session:|versions do not match|Error saving history file:|bye|$SIKP_DDS_SHELL_MSG")
 
 	if [[ $balancer_running != "$expected" ]]; then
 		echo "Unexpected output from \"db.adminCommand({balancerStatus: 1}).mode\": $balancer_running"
@@ -58,6 +58,8 @@ main() {
 	check_balancer "full"
 
 	destroy "$namespace"
+
+	desc 'test passed'
 }
 
 main

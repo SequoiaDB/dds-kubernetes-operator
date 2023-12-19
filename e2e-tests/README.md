@@ -24,6 +24,13 @@
 export REGISTRY=<仓库地址>
 ```
 
+```
+export HELM_REPO_CA_FILE=<本机路径>/ca.crt
+```
+
+**Note:** k8s 集群的每台机器都需要为镜像仓库配置 https，以便正常获取各种所需镜像
+
+
 指定用于测试的 dds operator 镜像。默认为 REGISTRY/sequoiadb/sequoiadb-dds-kubernetes-operator:${GIT_BRANCH}
 
 ```

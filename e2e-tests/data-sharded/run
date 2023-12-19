@@ -29,12 +29,6 @@ check_rs_proper_component_deletion() {
 }
 
 main() {
-	# if [[ ${IMAGE_DDS} == *"sequoiadb/sequoiadb-dds-kubernetes-operator"* ]]; then
-	# 	MONGO_VER=$(echo -n "${IMAGE_DDS}" | $sed -r 's/.*([0-9].[0-9])$/\1/')
-	# else
-	# 	MONGO_VER=$(echo -n "${IMAGE_DDS}" | $sed -r 's/.*:([0-9]+\.[0-9]+).*$/\1/')
-	# fi
-
 	FULL_VER=$(get_mongod_ver_from_image ${IMAGE_DDS})
 	MONGO_VER=${FULL_VER:0:3}
 
@@ -63,9 +57,9 @@ main() {
 		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 	sleep 2
 
-	desc 'set chunk size to 32 MB'
+	desc 'set chunk size to 2 MB'
 	run_mongos \
-		"use config\n db.settings.save( { _id:\"chunksize\", value: 32 } )" \
+		"use config\n db.settings.save( { _id:\"chunksize\", value: 2 } )" \
 		"clusterAdmin:clusterAdmin123456@$cluster-mongos.$namespace" "mongodb" ".svc.cluster.local" \
 		"--tlsCertificateKeyFile /tmp/tls.pem --tlsCAFile /etc/dds-ssl/ca.crt --tls"
 	sleep 2

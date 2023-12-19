@@ -6,8 +6,6 @@ spec:
   #platform: openshift
   image:
   imagePullPolicy: Always
-  backup:
-    enabled: false
   sharding:
     enabled: true
     configsvrReplSet:
@@ -44,11 +42,10 @@ spec:
         cpu: 100m
         memory: 0.1G
     volumeSpec:
-      emptyDir: {}
-      # persistentVolumeClaim:
-      #   resources:
-      #     requests:
-      #       storage: 1Gi
+      persistentVolumeClaim:
+        resources:
+          requests:
+            storage: 1Gi
     runtimeClassName: container-rc
     size: 3
   secrets:
