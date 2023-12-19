@@ -35,10 +35,10 @@
 
 ## 构建镜像
 
-从内网仓库获取基础镜像。如果基础镜像不存在，则可使用 ./build/Dockerfile-base 自行生成一个镜像（需要访问外网以下载依赖）
+从内网仓库获取基础镜像
 ```
-docker image pull <仓库地址>/sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0
-docker image tag <仓库地址>/sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0 sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0
+docker image pull <仓库地址>/docker.io/library/ubuntu:jammy
+docker image tag <仓库地址>/docker.io/library/ubuntu:jammy ubuntu:jammy
 ```
 
 本地构建
