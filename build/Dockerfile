@@ -34,7 +34,7 @@ RUN find $GOPATH/pkg/mod -regextype posix-extended -iregex '.*(license|notice)(\
                    && cp -v "$0" /licenses/$(echo "$0" | sed -E "s/\/(license|notice).*$//gi")' {} \;
 
 # use intranet base image
-FROM sequoiadb/sequoaidb-dds-kubernetes-operator-base:1.0  AS ubi9
+FROM ubuntu:jammy
 
 LABEL name="SequoiaDB DDS Kubernetes Operator" \
       vendor="SequoiaDB" \
