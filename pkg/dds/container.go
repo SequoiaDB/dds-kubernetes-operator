@@ -39,16 +39,14 @@ func container(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.Rep
 		},
 	}
 
-	if cr.CompareVersion("1.9.0") >= 0 && useConfigFile {
+	if useConfigFile {
 		volumes = append(volumes, corev1.VolumeMount{
 			Name:      "config",
 			MountPath: mongodConfigDir,
 		})
 	}
 
-	if cr.CompareVersion("1.14.0") >= 0 {
-		volumes = append(volumes, corev1.VolumeMount{Name: BinVolumeName, MountPath: BinMountPath})
-	}
+	volumes = append(volumes, corev1.VolumeMount{Name: BinVolumeName, MountPath: BinMountPath})
 
 	encryptionEnabled, err := isEncryptionEnabled(cr, replset)
 	if err != nil {
@@ -74,12 +72,10 @@ func container(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.Rep
 		}
 	}
 
-	if cr.CompareVersion("1.8.0") >= 0 {
-		volumes = append(volumes, corev1.VolumeMount{
-			Name:      "users-secret-file",
-			MountPath: "/etc/users-secret",
-		})
-	}
+	volumes = append(volumes, corev1.VolumeMount{
+		Name:      "users-secret-file",
+		MountPath: "/etc/users-secret",
+	})
 
 	rsName := replset.Name
 	if name, err := replset.CustomReplsetName(); err == nil {
@@ -134,23 +130,17 @@ func container(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.Rep
 		VolumeMounts:    volumes,
 	}
 
-	if cr.CompareVersion("1.5.0") >= 0 {
-		container.EnvFrom = []corev1.EnvFromSource{
-			{
-				SecretRef: &corev1.SecretEnvSource{
-					LocalObjectReference: corev1.LocalObjectReference{
-						Name: api.InternalUserSecretName(cr),
-					},
-					Optional: &fvar,
+	container.EnvFrom = []corev1.EnvFromSource{
+		{
+			SecretRef: &corev1.SecretEnvSource{
+				LocalObjectReference: corev1.LocalObjectReference{
+					Name: api.InternalUserSecretName(cr),
 				},
+				Optional: &fvar,
 			},
-		}
-		container.Command = []string{"/data/db/dds-entrypoint.sh"}
+		},
 	}
-
-	if cr.CompareVersion("1.14.0") >= 0 {
-		container.Command = []string{BinMountPath + "/dds-entrypoint.sh"}
-	}
+	container.Command = []string{BinMountPath + "/dds-entrypoint.sh"}
 
 	return container, nil
 }
@@ -180,9 +170,6 @@ func containerArgs(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api
 			"--keyFile="+mongodSecretsDir+"/dds-key",
 		)
 	} else {
-		if cr.CompareVersion("1.12.0") <= 0 {
-			args = append(args, "--sslMode=preferSSL")
-		}
 		args = append(args, "--clusterAuthMode=x509")
 	}
 
@@ -199,7 +186,7 @@ func containerArgs(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api
 		logf.FromContext(ctx).Error(err, "failed to check if sequoiadb-dds encryption enabled")
 	}
 
-	if cr.CompareVersion("1.12.0") >= 0 && encryptionEnabled && !replset.Configuration.VaultEnabled() {
+	if encryptionEnabled && !replset.Configuration.VaultEnabled() {
 		args = append(args, "--enableEncryption",
 			"--encryptionKeyFile="+api.MongodRESTencryptDir+"/"+api.EncryptionKeyName,
 		)
@@ -249,7 +236,7 @@ func containerArgs(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api
 		}
 	}
 
-	if cr.CompareVersion("1.9.0") >= 0 && useConfigFile {
+	if useConfigFile {
 		args = append(args, fmt.Sprintf("--config=%s/mongod.conf", mongodConfigDir))
 	}
 

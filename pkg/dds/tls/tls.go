@@ -173,9 +173,7 @@ func GetCertificateSans(cr *api.SequoiaDBDDSServer) []string {
 			"*." + cr.Name + "-" + replset.Name + "." + cr.Namespace + "." + cr.Spec.MultiCluster.DNSSuffix,
 		}...)
 	}
-	if cr.CompareVersion("1.13.0") >= 0 {
-		sans = append(sans, "*."+cr.Namespace+"."+cr.Spec.MultiCluster.DNSSuffix)
-	}
+	sans = append(sans, "*."+cr.Namespace+"."+cr.Spec.MultiCluster.DNSSuffix)
 
 	sans = append(sans, getShardingSans(cr)...)
 

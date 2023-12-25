@@ -52,15 +52,13 @@ func Service(cr *api.SequoiaDBDDSServer, replset *api.ReplsetSpec) *corev1.Servi
 		},
 	}
 
-	if cr.CompareVersion("1.12.0") >= 0 {
-		svc.Labels = make(map[string]string)
-		for k, v := range ls {
+	svc.Labels = make(map[string]string)
+	for k, v := range ls {
+		svc.Labels[k] = v
+	}
+	for k, v := range replset.Expose.ServiceLabels {
+		if _, ok := svc.Labels[k]; !ok {
 			svc.Labels[k] = v
-		}
-		for k, v := range replset.Expose.ServiceLabels {
-			if _, ok := svc.Labels[k]; !ok {
-				svc.Labels[k] = v
-			}
 		}
 	}
 

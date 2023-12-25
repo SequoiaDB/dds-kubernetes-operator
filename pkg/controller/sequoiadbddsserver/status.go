@@ -177,7 +177,7 @@ func (r *ReconcileSequoiaDBDDSServer) updateStatus(ctx context.Context, cr *api.
 		cr.Status.Size += int32(mongosStatus.Size)
 		cr.Status.Ready += int32(mongosStatus.Ready)
 
-		if cr.CompareVersion("1.12.0") >= 0 && !inProgress {
+		if !inProgress {
 			inProgress, err = r.upgradeInProgress(ctx, cr, "mongos")
 			if err != nil {
 				return errors.Wrapf(err, "set upgradeInProgres")

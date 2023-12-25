@@ -27,12 +27,10 @@ func EntrypointInitContainer(cr *api.SequoiaDBDDSServer, name, image string, pul
 		ImagePullPolicy: pullPolicy,
 	}
 
-	if cr.CompareVersion("1.13.0") >= 0 {
-		container.VolumeMounts = append(container.VolumeMounts, corev1.VolumeMount{
-			Name:      BinVolumeName,
-			MountPath: BinMountPath,
-		})
-	}
+	container.VolumeMounts = append(container.VolumeMounts, corev1.VolumeMount{
+		Name:      BinVolumeName,
+		MountPath: BinMountPath,
+	})
 
 	return container
 }
@@ -49,9 +47,7 @@ func InitContainers(cr *api.SequoiaDBDDSServer, initImage string) []corev1.Conta
 
 	init := EntrypointInitContainer(cr, "dds-init", image, cr.Spec.ImagePullPolicy, nil)
 
-	if cr.CompareVersion("1.14.0") >= 0 {
-		init.SecurityContext = cr.Spec.InitContainerSecurityContext
-	}
+	init.SecurityContext = cr.Spec.InitContainerSecurityContext
 
 	return []corev1.Container{init}
 }

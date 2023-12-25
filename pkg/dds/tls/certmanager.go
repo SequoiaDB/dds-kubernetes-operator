@@ -46,9 +46,6 @@ func CertificateSecretName(cr *api.SequoiaDBDDSServer, internal bool) string {
 }
 
 func issuerName(cr *api.SequoiaDBDDSServer) string {
-	if cr.CompareVersion("1.15.0") < 0 {
-		return cr.Name + "-dds-ca"
-	}
 	return cr.Name + "-dds-issuer"
 }
 
@@ -82,14 +79,6 @@ func (c *CertManagerController) CreateIssuer(ctx context.Context, cr *api.Sequoi
 		},
 	}
 
-	if cr.CompareVersion("1.15.0") < 0 {
-		issuer.Spec = cm.IssuerSpec{
-			IssuerConfig: cm.IssuerConfig{
-				SelfSigned: &cm.SelfSignedIssuer{},
-			},
-		}
-	}
-
 	return c.create(ctx, cr, issuer)
 }
 
@@ -111,9 +100,6 @@ func (c *CertManagerController) CreateCAIssuer(ctx context.Context, cr *api.Sequ
 
 func (c *CertManagerController) CreateCertificate(ctx context.Context, cr *api.SequoiaDBDDSServer, internal bool) error {
 	isCA := false
-	if cr.CompareVersion("1.15.0") < 0 {
-		isCA = true
-	}
 
 	certificate := &cm.Certificate{
 		ObjectMeta: metav1.ObjectMeta{

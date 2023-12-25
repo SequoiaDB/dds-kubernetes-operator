@@ -61,10 +61,6 @@ func (r *ReconcileSequoiaDBDDSServer) smartUpdate(ctx context.Context, cr *api.S
 		return nil
 	}
 
-	if cr.CompareVersion("1.4.0") < 0 {
-		return nil
-	}
-
 	if cr.Spec.Sharding.Enabled && sfs.Name != cr.Name+"-"+api.ConfigReplSetName {
 		cfgSfs := appsv1.StatefulSet{}
 		err := r.client.Get(ctx, types.NamespacedName{Name: cr.Name + "-" + api.ConfigReplSetName, Namespace: cr.Namespace}, &cfgSfs)

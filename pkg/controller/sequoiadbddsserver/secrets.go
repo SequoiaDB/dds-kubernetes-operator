@@ -3,7 +3,6 @@ package sequoiadbddsserver
 import (
 	"context"
 	"fmt"
-	"net/url"
 
 	"github.com/pkg/errors"
 	corev1 "k8s.io/api/core/v1"
@@ -75,15 +74,6 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileUsersSecret(ctx context.Context, 
 		if err != nil {
 			return errors.Wrap(err, "failed to fill secret data")
 		}
-		if cr.CompareVersion("1.2.0") < 0 {
-			for _, v := range []string{api.EnvMongoDBClusterMonitorUser, api.EnvMongoDBClusterMonitorPassword} {
-				escaped, ok := secretObj.Data[v+"_ESCAPED"]
-				if !ok || url.QueryEscape(string(secretObj.Data[v])) != string(escaped) {
-					secretObj.Data[v+"_ESCAPED"] = []byte(url.QueryEscape(string(secretObj.Data[v])))
-					shouldUpdate = true
-				}
-			}
-		}
 		if shouldUpdate {
 			err = r.client.Update(ctx, &secretObj)
 		}
@@ -131,10 +121,8 @@ func fillSecretData(cr *api.SequoiaDBDDSServer, data map[string][]byte) (bool, e
 		api.EnvMongoDBBackupPassword,
 		api.EnvMongoDBClusterMonitorPassword,
 	}
-	if cr.CompareVersion("1.13.0") >= 0 {
-		userMap[api.EnvMongoDBDatabaseAdminUser] = string(api.RoleDatabaseAdmin)
-		passKeys = append(passKeys, api.EnvMongoDBDatabaseAdminPassword)
-	}
+	userMap[api.EnvMongoDBDatabaseAdminUser] = string(api.RoleDatabaseAdmin)
+	passKeys = append(passKeys, api.EnvMongoDBDatabaseAdminPassword)
 
 	changes := false
 	for user, role := range userMap {

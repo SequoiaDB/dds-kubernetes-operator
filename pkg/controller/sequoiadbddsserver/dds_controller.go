@@ -308,11 +308,9 @@ func (r *ReconcileSequoiaDBDDSServer) Reconcile(ctx context.Context, request rec
 		return reconcile.Result{}, errors.Wrap(err, "reconcile mongos config map")
 	}
 
-	if cr.CompareVersion("1.5.0") >= 0 {
-		err := r.reconcileUsers(ctx, cr, repls)
-		if err != nil {
-			return reconcile.Result{}, errors.Wrap(err, "failed to reconcile users")
-		}
+	err = r.reconcileUsers(ctx, cr, repls)
+	if err != nil {
+		return reconcile.Result{}, errors.Wrap(err, "failed to reconcile users")
 	}
 
 	removed, err := r.getSTSforRemoval(ctx, cr)
@@ -922,11 +920,8 @@ func (r *ReconcileSequoiaDBDDSServer) upgradeFCVIfNeeded(ctx context.Context, cr
 
 func (r *ReconcileSequoiaDBDDSServer) deleteMongos(ctx context.Context, cr *api.SequoiaDBDDSServer) error {
 	var mongos client.Object
-	if cr.CompareVersion("1.12.0") >= 0 {
-		mongos = dds.MongosStatefulset(cr)
-	} else {
-		mongos = dds.MongosDeployment(cr)
-	}
+
+	mongos = dds.MongosStatefulset(cr)
 
 	err := r.client.Delete(ctx, mongos)
 	if err != nil && !k8serrors.IsNotFound(err) {
@@ -1128,45 +1123,28 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileMongos(ctx context.Context, cr *a
 	}
 
 	var mongos client.Object
-	if cr.CompareVersion("1.12.0") >= 0 {
-		msDepl := dds.MongosDeployment(cr)
-		err = r.client.Get(ctx, types.NamespacedName{Name: msDepl.Name, Namespace: msDepl.Namespace}, msDepl)
-		if err != nil && !k8serrors.IsNotFound(err) {
-			return errors.Wrapf(err, "get old mongos deployment %s", msDepl.Name)
-		}
-		if !k8serrors.IsNotFound(err) {
-			err = r.client.Delete(ctx, msDepl)
-			if err != nil {
-				return errors.Wrapf(err, "failed to delete old mongos deployment %s", msDepl.Name)
-			}
-		}
-
-		msSts := dds.MongosStatefulset(cr)
-		err = setControllerReference(cr, msSts, r.scheme)
-		if err != nil {
-			return errors.Wrapf(err, "set owner ref for statefulset %s", msSts.Name)
-		}
-		err = r.client.Get(ctx, types.NamespacedName{Name: msSts.Name, Namespace: msSts.Namespace}, msSts)
-		if err != nil && !k8serrors.IsNotFound(err) {
-			return errors.Wrapf(err, "get statefulset %s", msSts.Name)
-		}
-		mongos = msSts
-	} else {
-		msDepl := dds.MongosDeployment(cr)
-		err = setControllerReference(cr, msDepl, r.scheme)
-		if err != nil {
-			return errors.Wrapf(err, "set owner ref for deployment %s", msDepl.Name)
-		}
-		err = r.client.Get(ctx, types.NamespacedName{Name: msDepl.Name, Namespace: msDepl.Namespace}, msDepl)
-		if err != nil && !k8serrors.IsNotFound(err) {
-			return errors.Wrapf(err, "get deployment %s", msDepl.Name)
-		}
-		if !k8serrors.IsNotFound(err) && msDepl.Status.UpdatedReplicas < msDepl.Status.Replicas {
-			log.Info("waiting for mongos update")
-			return nil
-		}
-		mongos = msDepl
+	msDepl := dds.MongosDeployment(cr)
+	err = r.client.Get(ctx, types.NamespacedName{Name: msDepl.Name, Namespace: msDepl.Namespace}, msDepl)
+	if err != nil && !k8serrors.IsNotFound(err) {
+		return errors.Wrapf(err, "get old mongos deployment %s", msDepl.Name)
 	}
+	if !k8serrors.IsNotFound(err) {
+		err = r.client.Delete(ctx, msDepl)
+		if err != nil {
+			return errors.Wrapf(err, "failed to delete old mongos deployment %s", msDepl.Name)
+		}
+	}
+
+	msSts := dds.MongosStatefulset(cr)
+	err = setControllerReference(cr, msSts, r.scheme)
+	if err != nil {
+		return errors.Wrapf(err, "set owner ref for statefulset %s", msSts.Name)
+	}
+	err = r.client.Get(ctx, types.NamespacedName{Name: msSts.Name, Namespace: msSts.Namespace}, msSts)
+	if err != nil && !k8serrors.IsNotFound(err) {
+		return errors.Wrapf(err, "get statefulset %s", msSts.Name)
+	}
+	mongos = msSts
 
 	customConfig, err := r.getCustomConfig(ctx, cr.Namespace, dds.MongosCustomConfigName(cr.Name))
 	if err != nil {
@@ -1213,19 +1191,6 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileMongos(ctx context.Context, cr *a
 		templateSpec.Annotations[k] = v
 	}
 
-	if cr.CompareVersion("1.8.0") < 0 {
-		depl, err := r.getMongosDeployment(ctx, cr)
-		if err != nil && !k8serrors.IsNotFound(err) {
-			return errors.Wrap(err, "failed to get mongos deployment")
-		}
-
-		for k, v := range depl.Spec.Template.Annotations {
-			if k == "last-applied-secret" || k == "last-applied-secret-ts" {
-				templateSpec.Annotations[k] = v
-			}
-		}
-	}
-
 	secret := new(corev1.Secret)
 	err = r.client.Get(ctx, types.NamespacedName{Name: api.UserSecretName(cr), Namespace: cr.Namespace}, secret)
 	if client.IgnoreNotFound(err) != nil {
@@ -1239,18 +1204,14 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileMongos(ctx context.Context, cr *a
 		)
 	}
 
-	if cr.CompareVersion("1.11.0") >= 0 && cr.Spec.Sharding.Mongos != nil {
+	if cr.Spec.Sharding.Mongos != nil {
 		pvcs := cr.Spec.Sharding.Mongos.SidecarPVCs
 		if err := ensurePVCs(ctx, r.client, cr.Namespace, pvcs); err != nil {
 			return errors.Wrap(err, "ensure pvc")
 		}
 	}
 
-	if cr.CompareVersion("1.12.0") >= 0 {
-		mongos.(*appsv1.StatefulSet).Spec = dds.MongosStatefulsetSpec(cr, templateSpec)
-	} else {
-		mongos.(*appsv1.Deployment).Spec = dds.MongosDeploymentSpec(cr, templateSpec)
-	}
+	mongos.(*appsv1.StatefulSet).Spec = dds.MongosStatefulsetSpec(cr, templateSpec)
 
 	err = r.createOrUpdate(ctx, mongos)
 	if err != nil {
@@ -1279,11 +1240,9 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileMongos(ctx context.Context, cr *a
 	if err != nil {
 		return errors.Wrap(err, "remove outdated mongos services")
 	}
-	if cr.CompareVersion("1.12.0") >= 0 {
-		err = r.smartMongosUpdate(ctx, cr, mongos.(*appsv1.StatefulSet))
-		if err != nil {
-			return errors.Wrap(err, "smart update")
-		}
+	err = r.smartMongosUpdate(ctx, cr, mongos.(*appsv1.StatefulSet))
+	if err != nil {
+		return errors.Wrap(err, "smart update")
 	}
 
 	return nil
@@ -1364,20 +1323,17 @@ func ensurePVCs(
 func (r *ReconcileSequoiaDBDDSServer) sslAnnotation(ctx context.Context, cr *api.SequoiaDBDDSServer) (map[string]string, error) {
 	annotation := make(map[string]string)
 
-	is110 := cr.CompareVersion("1.1.0") >= 0
-	if is110 {
-		sslHash, err := r.getTLSHash(ctx, cr, cr.Spec.Secrets.SSL)
-		if err != nil {
-			return nil, errors.Wrap(err, "get secret hash error")
-		}
-		annotation["sequoiadb.com/ssl-hash"] = sslHash
+	sslHash, err := r.getTLSHash(ctx, cr, cr.Spec.Secrets.SSL)
+	if err != nil {
+		return nil, errors.Wrap(err, "get secret hash error")
+	}
+	annotation["sequoiadb.com/ssl-hash"] = sslHash
 
-		sslInternalHash, err := r.getTLSHash(ctx, cr, cr.Spec.Secrets.SSLInternal)
-		if err != nil && !k8serrors.IsNotFound(err) {
-			return nil, errors.Wrap(err, "get secret hash error")
-		} else if err == nil {
-			annotation["sequoiadb.com/ssl-internal-hash"] = sslInternalHash
-		}
+	sslInternalHash, err := r.getTLSHash(ctx, cr, cr.Spec.Secrets.SSLInternal)
+	if err != nil && !k8serrors.IsNotFound(err) {
+		return nil, errors.Wrap(err, "get secret hash error")
+	} else if err == nil {
+		annotation["sequoiadb.com/ssl-internal-hash"] = sslInternalHash
 	}
 
 	return annotation, nil
@@ -1466,9 +1422,7 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileStatefulSet(
 	}
 
 	inits := []corev1.Container{}
-	if cr.CompareVersion("1.5.0") >= 0 {
-		inits = append(inits, dds.InitContainers(cr, r.initImage)...)
-	}
+	inits = append(inits, dds.InitContainers(cr, r.initImage)...)
 
 	customConfig, err := r.getCustomConfig(ctx, cr.Namespace, configName)
 	if err != nil {
@@ -1484,19 +1438,6 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileStatefulSet(
 	}
 	if sfsSpec.Template.Annotations == nil {
 		sfsSpec.Template.Annotations = make(map[string]string)
-	}
-
-	if cr.CompareVersion("1.8.0") < 0 {
-		sfs, err := r.getRsStatefulset(ctx, cr, replset.Name)
-		if err != nil && !k8serrors.IsNotFound(err) {
-			return nil, errors.Wrapf(err, "failed to get rs %s statefulset", replset.Name)
-		}
-
-		for k, v := range sfs.Annotations {
-			if k == "last-applied-secret" || k == "last-applied-secret-ts" {
-				sfsSpec.Template.Annotations[k] = v
-			}
-		}
 	}
 
 	// add TLS/SSL Volume
@@ -1523,17 +1464,15 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileStatefulSet(
 			},
 		},
 	)
-	if cr.CompareVersion("1.8.0") >= 0 {
-		sfsSpec.Template.Spec.Volumes = append(sfsSpec.Template.Spec.Volumes,
-			corev1.Volume{
-				Name: "users-secret-file",
-				VolumeSource: corev1.VolumeSource{
-					Secret: &corev1.SecretVolumeSource{
-						SecretName: api.InternalUserSecretName(cr),
-					},
+	sfsSpec.Template.Spec.Volumes = append(sfsSpec.Template.Spec.Volumes,
+		corev1.Volume{
+			Name: "users-secret-file",
+			VolumeSource: corev1.VolumeSource{
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: api.InternalUserSecretName(cr),
 				},
-			})
-	}
+			},
+		})
 	secret := new(corev1.Secret)
 	err = r.client.Get(ctx, types.NamespacedName{Name: api.UserSecretName(cr), Namespace: cr.Namespace}, secret)
 	if client.IgnoreNotFound(err) != nil {
@@ -1607,11 +1546,7 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileStatefulSet(
 	}
 
 	sfs.Spec = sfsSpec
-	if cr.CompareVersion("1.6.0") >= 0 && cr.CompareVersion("1.12.0") < 0 {
-		sfs.Labels = matchLabels
-	} else if cr.CompareVersion("1.12.0") >= 0 {
-		sfs.Labels = customLabels
-	}
+	sfs.Labels = customLabels
 
 	err = r.createOrUpdate(ctx, sfs)
 	if err != nil {
