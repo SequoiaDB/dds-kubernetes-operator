@@ -125,7 +125,3 @@ kubectl apply -f http://gitlab.sequoiadb.com/sequoiadb/sequoiadb-dds-kubernetes-
 ```
 kubectl get pods
 ```
-
-### Helm
-
-待验证后补充
