@@ -3,7 +3,7 @@ kind: SequoiaDBDDSServer
 metadata:
   name: some-name
 spec:
-  # crVersion: 1.14.0
+  # crVersion: 0.1.0
   image:
   imagePullPolicy: Always
   allowUnsafeConfigurations: true

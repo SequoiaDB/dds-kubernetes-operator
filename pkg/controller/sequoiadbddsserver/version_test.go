@@ -373,7 +373,7 @@ func TestVersionMeta(t *testing.T) {
 					},
 				},
 				Spec: api.SequoiaDBDDSServerSpec{
-					CRVersion: "1.13.0",
+					CRVersion: "0.1.0",
 					Image:     "sequoiadb/sequoiadb-dds:laster",
 					Replsets: []*api.ReplsetSpec{
 						{
@@ -424,7 +424,7 @@ func TestVersionMeta(t *testing.T) {
 			},
 			want: VersionMeta{
 				Apply:                   "disabled",
-				Version:                 "1.13.0",
+				Version:                 "0.1.0",
 				HashicorpVaultEnabled:   true,
 				ShardingEnabled:         true,
 				PMMEnabled:              false,

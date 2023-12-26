@@ -25,34 +25,6 @@ func PMMContainer(cr *api.SequoiaDBDDSServer, secret *corev1.Secret, customAdmin
 		ports = append(ports, corev1.ContainerPort{ContainerPort: int32(i)})
 	}
 
-	dbArgsEnv := []corev1.EnvVar{
-		{
-			Name: "SEQUOIADB_DDS_USER",
-			ValueFrom: &corev1.EnvVarSource{
-				SecretKeyRef: &corev1.SecretKeySelector{
-					Key: "SEQUOIADB_DDS_CLUSTER_MONITOR_USER_ESCAPED",
-					LocalObjectReference: corev1.LocalObjectReference{
-						Name: secret.Name,
-					},
-				},
-			},
-		},
-		{
-			Name: "SEQUOIADB_DDS_PASSWORD",
-			ValueFrom: &corev1.EnvVarSource{
-				SecretKeyRef: &corev1.SecretKeySelector{
-					Key: "SEQUOIADB_DDS_CLUSTER_MONITOR_PASSWORD_ESCAPED",
-					LocalObjectReference: corev1.LocalObjectReference{
-						Name: secret.Name,
-					},
-				},
-			},
-		},
-		{
-			Name:  "DB_ARGS",
-			Value: "--uri=mongodb://$(SEQUOIADB_DDS_USER):$(SEQUOIADB_DDS_PASSWORD)@127.0.0.1:27017/",
-		},
-	}
 	dbEnv := []corev1.EnvVar{
 		{
 			Name: "DB_USER",
@@ -114,11 +86,7 @@ func PMMContainer(cr *api.SequoiaDBDDSServer, secret *corev1.Secret, customAdmin
 		Ports: ports,
 	}
 
-	if cr.CompareVersion("1.2.0") >= 0 {
-		pmm.Env = append(pmm.Env, dbEnv...)
-	} else {
-		pmm.Env = append(pmm.Env, dbArgsEnv...)
-	}
+	pmm.Env = append(pmm.Env, dbEnv...)
 
 	if customLogin {
 		pmmPassKey := api.PMMAPIKey
@@ -154,22 +122,20 @@ func PMMContainer(cr *api.SequoiaDBDDSServer, secret *corev1.Secret, customAdmin
 		})
 	}
 
-	if cr.CompareVersion("1.6.0") >= 0 {
-		pmm.LivenessProbe = &corev1.Probe{
-			InitialDelaySeconds: 60,
-			TimeoutSeconds:      5,
-			PeriodSeconds:       10,
-			ProbeHandler: corev1.ProbeHandler{
-				HTTPGet: &corev1.HTTPGetAction{
-					Port: intstr.FromInt(7777),
-					Path: "/local/Status",
-				},
+	pmm.LivenessProbe = &corev1.Probe{
+		InitialDelaySeconds: 60,
+		TimeoutSeconds:      5,
+		PeriodSeconds:       10,
+		ProbeHandler: corev1.ProbeHandler{
+			HTTPGet: &corev1.HTTPGetAction{
+				Port: intstr.FromInt(7777),
+				Path: "/local/Status",
 			},
-		}
-		pmm.Env = append(pmm.Env, pmmAgentEnvs(spec, secret, customLogin, customAdminParams)...)
+		},
 	}
+	pmm.Env = append(pmm.Env, pmmAgentEnvs(spec, secret, customLogin, customAdminParams)...)
 
-	if cr.CompareVersion("1.13.0") >= 0 && !cr.Spec.UnsafeConf {
+	if !cr.Spec.UnsafeConf {
 		pmm.VolumeMounts = []corev1.VolumeMount{
 			{
 				Name:      "ssl",
@@ -296,7 +262,7 @@ func PMMAgentScript(cr *api.SequoiaDBDDSServer) []corev1.EnvVar {
 	pmmServerArgs += " --username=$(DB_USER) --password=$(DB_PASSWORD) --cluster=$(CLUSTER_NAME) "
 	pmmServerArgs += "--service-name=$(PMM_AGENT_SETUP_NODE_NAME) --host=$(DB_HOST) --port=$(DB_PORT)"
 
-	if cr.CompareVersion("1.13.0") >= 0 && !cr.Spec.UnsafeConf {
+	if !cr.Spec.UnsafeConf {
 		tlsParams := []string{
 			"--tls",
 			"--tls-skip-verify",
@@ -313,7 +279,7 @@ func PMMAgentScript(cr *api.SequoiaDBDDSServer) []corev1.EnvVar {
 	pmmAnnotate := "pmm-admin annotate --service-name=$(PMM_AGENT_SETUP_NODE_NAME) 'Service restarted'"
 	prerunScript := pmmWait + "\n" + pmmAddService + "\n" + pmmAnnotate
 
-	if cr.CompareVersion("1.13.0") >= 0 && !cr.Spec.UnsafeConf {
+	if !cr.Spec.UnsafeConf {
 		prepareTLS := fmt.Sprintf("cat %[1]s/tls.key %[1]s/tls.crt > /tmp/tls.pem;", SSLDir)
 		prerunScript = prepareTLS + "\n" + prerunScript
 	}
@@ -337,54 +303,33 @@ func AddPMMContainer(ctx context.Context, cr *api.SequoiaDBDDSServer, secret *co
 	}
 
 	pmmC := PMMContainer(cr, secret, customAdminParams)
-	if cr.CompareVersion("1.2.0") >= 0 {
-		pmmC.Resources = cr.Spec.PMM.Resources
+	pmmC.Resources = cr.Spec.PMM.Resources
+	pmmC.Lifecycle = &corev1.Lifecycle{
+		PreStop: &corev1.LifecycleHandler{
+			Exec: &corev1.ExecAction{
+				Command: []string{"bash", "-c", "pmm-admin inventory remove node --force $(pmm-admin status --json | python -c \"import sys, json; print(json.load(sys.stdin)['pmm_agent_status']['node_id'])\")"},
+			},
+		},
 	}
-	if cr.CompareVersion("1.6.0") >= 0 {
-		pmmC.Lifecycle = &corev1.Lifecycle{
-			PreStop: &corev1.LifecycleHandler{
-				Exec: &corev1.ExecAction{
-					Command: []string{"bash", "-c", "pmm-admin inventory remove node --force $(pmm-admin status --json | python -c \"import sys, json; print(json.load(sys.stdin)['pmm_agent_status']['node_id'])\")"},
-				},
-			},
-		}
-		clusterPmmEnvs := []corev1.EnvVar{
-			{
-				Name:  "CLUSTER_NAME",
-				Value: cr.Name,
-			},
-		}
-		pmmC.Env = append(pmmC.Env, clusterPmmEnvs...)
-		pmmAgentScriptEnv := PMMAgentScript(cr)
-		pmmC.Env = append(pmmC.Env, pmmAgentScriptEnv...)
+	clusterPmmEnvs := []corev1.EnvVar{
+		{
+			Name:  "CLUSTER_NAME",
+			Value: cr.Name,
+		},
 	}
-	if cr.CompareVersion("1.10.0") >= 0 {
-		// PMM team added these flags which allows us to avoid
-		// container crash, but just restart pmm-agent till it recovers
-		// the connection.
-		sidecarEnvs := []corev1.EnvVar{
-			{
-				Name:  "PMM_AGENT_SIDECAR",
-				Value: "true",
-			},
-			{
-				Name:  "PMM_AGENT_SIDECAR_SLEEP",
-				Value: "5",
-			},
-		}
-		pmmC.Env = append(pmmC.Env, sidecarEnvs...)
+	pmmC.Env = append(pmmC.Env, clusterPmmEnvs...)
+	pmmAgentScriptEnv := PMMAgentScript(cr)
+	pmmC.Env = append(pmmC.Env, pmmAgentScriptEnv...)
+
+	// PMM team moved temp directory to /usr/local/percona/pmm2/tmp
+	// but it doesn't work on OpenShift so we set it back to /tmp
+	sidecarEnvs := []corev1.EnvVar{
+		{
+			Name:  "PMM_AGENT_PATHS_TEMPDIR",
+			Value: "/tmp",
+		},
 	}
-	if cr.CompareVersion("1.15.0") >= 0 {
-		// PMM team moved temp directory to /usr/local/percona/pmm2/tmp
-		// but it doesn't work on OpenShift so we set it back to /tmp
-		sidecarEnvs := []corev1.EnvVar{
-			{
-				Name:  "PMM_AGENT_PATHS_TEMPDIR",
-				Value: "/tmp",
-			},
-		}
-		pmmC.Env = append(pmmC.Env, sidecarEnvs...)
-	}
+	pmmC.Env = append(pmmC.Env, sidecarEnvs...)
 
 	return &pmmC
 }

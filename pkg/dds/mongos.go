@@ -112,7 +112,7 @@ func MongosTemplateSpec(cr *api.SequoiaDBDDSServer, initImage string, log logr.L
 		annotations = make(map[string]string)
 	}
 
-	if cr.CompareVersion("1.9.0") >= 0 && customConf.Type.IsUsable() {
+	if customConf.Type.IsUsable() {
 		annotations["sequoiadb.com/configuration-hash"] = customConf.HashHex
 	}
 
@@ -166,25 +166,20 @@ func mongosContainer(cr *api.SequoiaDBDDSServer, useConfigFile bool, cfgInstance
 		},
 	}
 
-	if cr.CompareVersion("1.9.0") >= 0 && useConfigFile {
+	if useConfigFile {
 		volumes = append(volumes, corev1.VolumeMount{
 			Name:      "config",
 			MountPath: mongosConfigDir,
 		})
 	}
 
-	if cr.CompareVersion("1.8.0") >= 0 {
-		volumes = append(volumes, corev1.VolumeMount{
-			Name:      "users-secret-file",
-			MountPath: "/etc/users-secret",
-			ReadOnly:  true,
-		})
-	}
+	volumes = append(volumes, corev1.VolumeMount{
+		Name:      "users-secret-file",
+		MountPath: "/etc/users-secret",
+		ReadOnly:  true,
+	})
 
-	if cr.CompareVersion("1.14.0") >= 0 {
-		volumes = append(volumes, corev1.VolumeMount{Name: BinVolumeName, MountPath: BinMountPath})
-	}
-
+	volumes = append(volumes, corev1.VolumeMount{Name: BinVolumeName, MountPath: BinMountPath})
 	container := corev1.Container{
 		Name:            "mongos",
 		Image:           cr.Spec.Image,
@@ -234,15 +229,10 @@ func mongosContainer(cr *api.SequoiaDBDDSServer, useConfigFile bool, cfgInstance
 		VolumeMounts:    volumes,
 		Command:         []string{"/data/db/dds-entrypoint.sh"},
 	}
+	container.Command = []string{BinMountPath + "/dds-entrypoint.sh"}
 
-	if cr.CompareVersion("1.14.0") >= 0 {
-		container.Command = []string{BinMountPath + "/dds-entrypoint.sh"}
-	}
-
-	if cr.CompareVersion("1.15.0") >= 0 {
-		container.LivenessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
-		container.ReadinessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
-	}
+	container.LivenessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
+	container.ReadinessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
 
 	return container, nil
 }
@@ -268,11 +258,9 @@ func mongosContainerArgs(cr *api.SequoiaDBDDSServer, resources corev1.ResourceRe
 		"--configdb",
 		configDB,
 	}
-	if cr.CompareVersion("1.7.0") >= 0 {
-		args = append(args,
-			"--relaxPermChecks",
-		)
-	}
+	args = append(args,
+		"--relaxPermChecks",
+	)
 
 	if cr.Spec.UnsafeConf {
 		args = append(args,
@@ -280,9 +268,6 @@ func mongosContainerArgs(cr *api.SequoiaDBDDSServer, resources corev1.ResourceRe
 			"--keyFile="+mongodSecretsDir+"/dds-key",
 		)
 	} else {
-		if cr.CompareVersion("1.12.0") <= 0 {
-			args = append(args, "--sslMode=preferSSL")
-		}
 		args = append(args, "--clusterAuthMode=x509")
 	}
 
@@ -344,18 +329,16 @@ func volumes(cr *api.SequoiaDBDDSServer, configSource VolumeSourceType) []corev1
 		},
 	}
 
-	if cr.CompareVersion("1.8.0") >= 0 {
-		volumes = append(volumes, corev1.Volume{
-			Name: "users-secret-file",
-			VolumeSource: corev1.VolumeSource{
-				Secret: &corev1.SecretVolumeSource{
-					SecretName: api.InternalUserSecretName(cr),
-				},
+	volumes = append(volumes, corev1.Volume{
+		Name: "users-secret-file",
+		VolumeSource: corev1.VolumeSource{
+			Secret: &corev1.SecretVolumeSource{
+				SecretName: api.InternalUserSecretName(cr),
 			},
-		})
-	}
+		},
+	})
 
-	if cr.CompareVersion("1.11.0") >= 0 && cr.Spec.Sharding.Mongos != nil {
+	if cr.Spec.Sharding.Mongos != nil {
 		volumes = append(volumes, cr.Spec.Sharding.Mongos.SidecarVolumes...)
 
 		for _, v := range cr.Spec.Sharding.Mongos.SidecarPVCs {
@@ -370,21 +353,19 @@ func volumes(cr *api.SequoiaDBDDSServer, configSource VolumeSourceType) []corev1
 		}
 	}
 
-	if cr.CompareVersion("1.9.0") >= 0 && configSource.IsUsable() {
+	if configSource.IsUsable() {
 		volumes = append(volumes, corev1.Volume{
 			Name:         "config",
 			VolumeSource: configSource.VolumeSource(MongosCustomConfigName(cr.Name)),
 		})
 	}
 
-	if cr.CompareVersion("1.13.0") >= 0 {
-		volumes = append(volumes, corev1.Volume{
-			Name: BinVolumeName,
-			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{},
-			},
-		})
-	}
+	volumes = append(volumes, corev1.Volume{
+		Name: BinVolumeName,
+		VolumeSource: corev1.VolumeSource{
+			EmptyDir: &corev1.EmptyDirVolumeSource{},
+		},
+	})
 
 	return volumes
 }
@@ -400,9 +381,7 @@ func MongosService(cr *api.SequoiaDBDDSServer, name string) corev1.Service {
 			Namespace: cr.Namespace,
 		},
 	}
-	if cr.CompareVersion("1.12.0") >= 0 {
-		svc.Labels = MongosLabels(cr)
-	}
+	svc.Labels = MongosLabels(cr)
 
 	if cr.Spec.Sharding.Mongos != nil {
 		svc.Annotations = cr.Spec.Sharding.Mongos.Expose.ServiceAnnotations

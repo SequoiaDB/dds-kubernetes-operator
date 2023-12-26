@@ -925,12 +925,7 @@ func InternalUserSecretName(cr *SequoiaDBDDSServer) string {
 }
 
 func UserSecretName(cr *SequoiaDBDDSServer) string {
-	name := cr.Spec.Secrets.Users
-	if cr.CompareVersion("1.5.0") >= 0 {
-		name = InternalUserSecretName(cr)
-	}
-
-	return name
+	return InternalUserSecretName(cr)
 }
 
 func (cr *SequoiaDBDDSServer) StatefulsetNamespacedName(rsName string) types.NamespacedName {

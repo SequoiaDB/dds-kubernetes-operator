@@ -56,24 +56,22 @@ func (r *ReconcileSequoiaDBDDSServer) reconsileSSL(ctx context.Context, cr *api.
 func (r *ReconcileSequoiaDBDDSServer) createSSLByCertManager(ctx context.Context, cr *api.SequoiaDBDDSServer) error {
 	c := tls.NewCertManagerController(r.client, r.scheme)
 
-	if cr.CompareVersion("1.15.0") >= 0 {
-		err := c.CreateCAIssuer(ctx, cr)
-		if err != nil && !k8serr.IsAlreadyExists(err) {
-			return errors.Wrap(err, "create ca issuer")
-		}
-
-		err = c.CreateCACertificate(ctx, cr)
-		if err != nil && !k8serr.IsAlreadyExists(err) {
-			return errors.Wrap(err, "create ca certificate")
-		}
-
-		err = c.WaitForCerts(ctx, cr, tls.CACertificateSecretName(cr))
-		if err != nil {
-			return errors.Wrap(err, "failed to wait for ca cert")
-		}
+	err := c.CreateCAIssuer(ctx, cr)
+	if err != nil && !k8serr.IsAlreadyExists(err) {
+		return errors.Wrap(err, "create ca issuer")
 	}
 
-	err := c.CreateIssuer(ctx, cr)
+	err = c.CreateCACertificate(ctx, cr)
+	if err != nil && !k8serr.IsAlreadyExists(err) {
+		return errors.Wrap(err, "create ca certificate")
+	}
+
+	err = c.WaitForCerts(ctx, cr, tls.CACertificateSecretName(cr))
+	if err != nil {
+		return errors.Wrap(err, "failed to wait for ca cert")
+	}
+
+	err = c.CreateIssuer(ctx, cr)
 	if err != nil && !k8serr.IsAlreadyExists(err) {
 		return errors.Wrap(err, "create issuer")
 	}

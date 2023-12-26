@@ -3,7 +3,7 @@ kind: SequoiaDBDDSServer
 metadata:
   name: minimal-cluster
 spec:
-  crVersion: 1.15.0
+  crVersion: 0.1.0
   image: sequoiadb/sequoiadb-dds:latest
   allowUnsafeConfigurations: true
   secrets:

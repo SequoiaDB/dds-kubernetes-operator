@@ -646,11 +646,9 @@ func getRoles(cr *api.SequoiaDBDDSServer, role api.UserRole) []map[string]interf
 			{"role": string(api.RoleClusterMonitor), "db": "admin"},
 		}
 	case api.RoleClusterMonitor:
-		if cr.CompareVersion("1.12.0") >= 0 {
-			roles = []map[string]interface{}{
-				{"db": "admin", "role": "explainRole"},
-				{"db": "local", "role": "read"},
-			}
+		roles = []map[string]interface{}{
+			{"db": "admin", "role": "explainRole"},
+			{"db": "local", "role": "read"},
 		}
 	case api.RoleBackup:
 		roles = []map[string]interface{}{
@@ -751,57 +749,37 @@ func (r *ReconcileSequoiaDBDDSServer) createOrUpdateSystemUsers(ctx context.Cont
 		}
 	}()
 
-	if cr.CompareVersion("1.12.0") >= 0 {
-		privileges := []mongo.RolePrivilege{
-			{
-				Resource: map[string]interface{}{
-					"db":         "",
-					"collection": "system.profile",
-				},
-				Actions: []string{
-					"listIndexes",
-					"listCollections",
-					"dbStats",
-					"dbHash",
-					"collStats",
-					"find",
-				},
+	privileges := []mongo.RolePrivilege{
+		{
+			Resource: map[string]interface{}{
+				"db":         "",
+				"collection": "",
 			},
-		}
-		if cr.CompareVersion("1.15.0") >= 0 {
-			privileges = []mongo.RolePrivilege{
-				{
-					Resource: map[string]interface{}{
-						"db":         "",
-						"collection": "",
-					},
-					Actions: []string{
-						"listIndexes",
-						"listCollections",
-						"dbStats",
-						"dbHash",
-						"collStats",
-						"find",
-					},
-				},
-				{
-					Resource: map[string]interface{}{
-						"db":         "",
-						"collection": "system.profile",
-					},
-					Actions: []string{
-						"indexStats",
-						"dbStats",
-						"collStats",
-					},
-				},
-			}
-		}
+			Actions: []string{
+				"listIndexes",
+				"listCollections",
+				"dbStats",
+				"dbHash",
+				"collStats",
+				"find",
+			},
+		},
+		{
+			Resource: map[string]interface{}{
+				"db":         "",
+				"collection": "system.profile",
+			},
+			Actions: []string{
+				"indexStats",
+				"dbStats",
+				"collStats",
+			},
+		},
+	}
 
-		err = r.createOrUpdateSystemRoles(ctx, cli, "explainRole", privileges)
-		if err != nil {
-			return errors.Wrap(err, "create or update system role")
-		}
+	err = r.createOrUpdateSystemRoles(ctx, cli, "explainRole", privileges)
+	if err != nil {
+		return errors.Wrap(err, "create or update system role")
 	}
 
 	err = r.createOrUpdateSystemRoles(ctx, cli, "pbmAnyAction",
@@ -814,9 +792,7 @@ func (r *ReconcileSequoiaDBDDSServer) createOrUpdateSystemUsers(ctx context.Cont
 	}
 
 	users := []api.UserRole{api.RoleClusterAdmin, api.RoleClusterMonitor, api.RoleBackup}
-	if cr.CompareVersion("1.13.0") >= 0 {
-		users = append(users, api.RoleDatabaseAdmin)
-	}
+	users = append(users, api.RoleDatabaseAdmin)
 
 	for _, role := range users {
 		creds, err := getInternalCredentials(ctx, r.client, cr, role)

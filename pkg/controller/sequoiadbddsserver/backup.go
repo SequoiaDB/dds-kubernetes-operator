@@ -11,7 +11,6 @@ import (
 	"github.com/robfig/cron/v3"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/x/bsonx/bsoncore"
-	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
@@ -58,22 +57,6 @@ func (r *ReconcileSequoiaDBDDSServer) reconcileBackupTasks(ctx context.Context, 
 }
 
 func (r *ReconcileSequoiaDBDDSServer) createOrUpdateBackupTask(ctx context.Context, cr *api.SequoiaDBDDSServer, task api.BackupTaskSpec) error {
-	if cr.CompareVersion("1.13.0") < 0 {
-		cjob, err := backup.BackupCronJob(cr, &task)
-		if err != nil {
-			return errors.Wrap(err, "can't create job")
-		}
-		err = setControllerReference(cr, &cjob, r.scheme)
-		if err != nil {
-			return errors.Wrapf(err, "set owner reference for backup task %s", cjob.Name)
-		}
-
-		err = r.createOrUpdate(ctx, &cjob)
-		if err != nil {
-			return errors.Wrap(err, "create or update backup job")
-		}
-		return nil
-	}
 	t := BackupScheduleJob{}
 	bj, ok := r.crons.backupJobs.Load(task.JobName(cr))
 	if ok {
@@ -100,44 +83,6 @@ func (r *ReconcileSequoiaDBDDSServer) createOrUpdateBackupTask(ctx context.Conte
 func (r *ReconcileSequoiaDBDDSServer) deleteOldBackupTasks(ctx context.Context, cr *api.SequoiaDBDDSServer, ctasks map[string]api.BackupTaskSpec) error {
 	log := logf.FromContext(ctx)
 
-	if cr.CompareVersion("1.13.0") < 0 {
-		ls := backup.NewBackupCronJobLabels(cr.Name, cr.Spec.Backup.Labels)
-		tasksList := &batchv1.CronJobList{}
-		err := r.client.List(ctx,
-			tasksList,
-			&client.ListOptions{
-				Namespace:     cr.Namespace,
-				LabelSelector: labels.SelectorFromSet(ls),
-			},
-		)
-		if err != nil {
-			return fmt.Errorf("get backup list: %v", err)
-		}
-
-		for _, t := range tasksList.Items {
-			if spec, ok := ctasks[t.Name]; ok {
-				if spec.Keep > 0 {
-					oldjobs, err := r.oldScheduledBackups(ctx, cr, t.Name, spec.Keep)
-					if err != nil {
-						return fmt.Errorf("remove old backups: %v", err)
-					}
-
-					for _, todel := range oldjobs {
-						err = r.client.Delete(ctx, &todel)
-						if err != nil {
-							return fmt.Errorf("failed to delete backup object: %v", err)
-						}
-					}
-				}
-			} else {
-				err := r.client.Delete(ctx, &t)
-				if err != nil && !k8sErrors.IsNotFound(err) {
-					return fmt.Errorf("delete backup task %s: %v", t.Name, err)
-				}
-			}
-		}
-		return nil
-	}
 	r.crons.backupJobs.Range(func(k, v interface{}) bool {
 		item := v.(BackupScheduleJob)
 		if spec, ok := ctasks[item.Name]; ok {

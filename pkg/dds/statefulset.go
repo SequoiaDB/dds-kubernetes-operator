@@ -55,16 +55,14 @@ func StatefulSpec(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.
 		},
 	}
 
-	if cr.CompareVersion("1.13.0") >= 0 {
-		volumes = append(volumes, corev1.Volume{
-			Name: BinVolumeName,
-			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{},
-			},
-		})
-	}
+	volumes = append(volumes, corev1.Volume{
+		Name: BinVolumeName,
+		VolumeSource: corev1.VolumeSource{
+			EmptyDir: &corev1.EmptyDirVolumeSource{},
+		},
+	})
 
-	if cr.CompareVersion("1.9.0") >= 0 && customConf.Type.IsUsable() {
+	if customConf.Type.IsUsable() {
 		volumes = append(volumes, corev1.Volume{
 			Name:         "config",
 			VolumeSource: customConf.Type.VolumeSource(configName),
@@ -125,7 +123,7 @@ func StatefulSpec(ctx context.Context, cr *api.SequoiaDBDDSServer, replset *api.
 		annotations = make(map[string]string)
 	}
 
-	if cr.CompareVersion("1.9.0") >= 0 && customConf.Type.IsUsable() {
+	if customConf.Type.IsUsable() {
 		annotations["sequoiadb.com/configuration-hash"] = customConf.HashHex
 	}
 
@@ -198,10 +196,6 @@ func PodAffinity(cr *api.SequoiaDBDDSServer, af *api.PodAffinity, labels map[str
 	labelsCopy := make(map[string]string)
 	for k, v := range labels {
 		labelsCopy[k] = v
-	}
-
-	if cr.CompareVersion("1.6.0") < 0 {
-		delete(labelsCopy, "app.kubernetes.io/component")
 	}
 
 	switch {

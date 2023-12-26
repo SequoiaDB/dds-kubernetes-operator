@@ -109,14 +109,10 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 	initialDelaySecondsDefault := int32(90)
 	periodSecondsDefault := int32(10)
 	failureThresholdDefault := int32(12)
-	if cr.CompareVersion("1.4.0") >= 0 {
-		initialDelaySecondsDefault = int32(60)
-		periodSecondsDefault = int32(30)
-		failureThresholdDefault = int32(4)
-	}
-	if cr.CompareVersion("1.10.0") >= 0 {
-		timeoutSecondsDefault = int32(10)
-	}
+	initialDelaySecondsDefault = int32(60)
+	periodSecondsDefault = int32(30)
+	failureThresholdDefault = int32(4)
+	timeoutSecondsDefault = int32(10)
 	startupDelaySecondsFlag := "--startupDelaySeconds"
 
 	if !cr.Spec.Sharding.Enabled {
@@ -141,25 +137,24 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 				cr.Spec.Sharding.Mongos.Size = minSafeMongosSize
 			}
 		}
-		if cr.CompareVersion("1.15.0") >= 0 {
-			var fsgroup *int64
-			if platform == version.PlatformKubernetes {
-				var tp int64 = 1001
-				fsgroup = &tp
-			}
 
-			if cr.Spec.Sharding.Mongos.ContainerSecurityContext == nil {
-				tvar := true
-				cr.Spec.Sharding.Mongos.ContainerSecurityContext = &corev1.SecurityContext{
-					RunAsNonRoot: &tvar,
-					RunAsUser:    fsgroup,
-				}
-			}
+		var fsgroup *int64
+		if platform == version.PlatformKubernetes {
+			var tp int64 = 1001
+			fsgroup = &tp
+		}
 
-			if cr.Spec.Sharding.Mongos.PodSecurityContext == nil {
-				cr.Spec.Sharding.Mongos.PodSecurityContext = &corev1.PodSecurityContext{
-					FSGroup: fsgroup,
-				}
+		if cr.Spec.Sharding.Mongos.ContainerSecurityContext == nil {
+			tvar := true
+			cr.Spec.Sharding.Mongos.ContainerSecurityContext = &corev1.SecurityContext{
+				RunAsNonRoot: &tvar,
+				RunAsUser:    fsgroup,
+			}
+		}
+
+		if cr.Spec.Sharding.Mongos.PodSecurityContext == nil {
+			cr.Spec.Sharding.Mongos.PodSecurityContext = &corev1.PodSecurityContext{
+				FSGroup: fsgroup,
 			}
 		}
 		cr.Spec.Sharding.ConfigsvrReplSet.Name = ConfigReplSetName
@@ -191,8 +186,7 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 				},
 			}
 
-			if (cr.CompareVersion("1.7.0") >= 0 && cr.CompareVersion("1.15.0") < 0) ||
-				cr.CompareVersion("1.15.0") >= 0 && !cr.Spec.UnsafeConf {
+			if !cr.Spec.UnsafeConf {
 				cr.Spec.Sharding.Mongos.LivenessProbe.Exec.Command =
 					append(cr.Spec.Sharding.Mongos.LivenessProbe.Exec.Command,
 						"--ssl", "--sslInsecure",
@@ -200,15 +194,13 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 						"--sslPEMKeyFile", "/tmp/tls.pem")
 			}
 
-			if cr.CompareVersion("1.11.0") >= 0 && !cr.Spec.Sharding.Mongos.LivenessProbe.CommandHas(startupDelaySecondsFlag) {
+			if !cr.Spec.Sharding.Mongos.LivenessProbe.CommandHas(startupDelaySecondsFlag) {
 				cr.Spec.Sharding.Mongos.LivenessProbe.Exec.Command = append(
 					cr.Spec.Sharding.Mongos.LivenessProbe.Exec.Command,
 					startupDelaySecondsFlag, strconv.Itoa(cr.Spec.Sharding.Mongos.LivenessProbe.StartupDelaySeconds))
 			}
 
-			if cr.CompareVersion("1.14.0") >= 0 {
-				cr.Spec.Sharding.Mongos.LivenessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
-			}
+			cr.Spec.Sharding.Mongos.LivenessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
 		}
 
 		if cr.Spec.Sharding.Mongos.LivenessProbe.InitialDelaySeconds < 1 {
@@ -237,8 +229,7 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 				},
 			}
 
-			if (cr.CompareVersion("1.7.0") >= 0 && cr.CompareVersion("1.15.0") < 0) ||
-				cr.CompareVersion("1.15.0") >= 0 && !cr.Spec.UnsafeConf {
+			if !cr.Spec.UnsafeConf {
 				cr.Spec.Sharding.Mongos.ReadinessProbe.Exec.Command =
 					append(cr.Spec.Sharding.Mongos.ReadinessProbe.Exec.Command,
 						"--ssl", "--sslInsecure",
@@ -246,24 +237,19 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 						"--sslPEMKeyFile", "/tmp/tls.pem")
 			}
 
-			if cr.CompareVersion("1.14.0") >= 0 {
-				cr.Spec.Sharding.Mongos.ReadinessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
-			}
+			cr.Spec.Sharding.Mongos.ReadinessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
 		}
 
 		if cr.Spec.Sharding.Mongos.ReadinessProbe.InitialDelaySeconds < 1 {
 			cr.Spec.Sharding.Mongos.ReadinessProbe.InitialDelaySeconds = 10
 		}
 		if cr.Spec.Sharding.Mongos.ReadinessProbe.TimeoutSeconds < 1 {
-			cr.Spec.Sharding.Mongos.ReadinessProbe.TimeoutSeconds = 2
-			if cr.CompareVersion("1.11.0") >= 0 {
-				cr.Spec.Sharding.Mongos.ReadinessProbe.TimeoutSeconds = 1
-			}
+			cr.Spec.Sharding.Mongos.ReadinessProbe.TimeoutSeconds = 1
 		}
 		if cr.Spec.Sharding.Mongos.ReadinessProbe.PeriodSeconds < 1 {
 			cr.Spec.Sharding.Mongos.ReadinessProbe.PeriodSeconds = 1
 		}
-		if cr.CompareVersion("1.11.0") >= 0 && cr.Spec.Sharding.Mongos.ReadinessProbe.SuccessThreshold == 0 {
+		if cr.Spec.Sharding.Mongos.ReadinessProbe.SuccessThreshold == 0 {
 			cr.Spec.Sharding.Mongos.ReadinessProbe.SuccessThreshold = 1
 		} else if cr.Spec.Sharding.Mongos.ReadinessProbe.SuccessThreshold < 0 {
 			// skip "0" for compartibility but still not allow invalid value
@@ -362,27 +348,22 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 				Command: []string{"dds-healthcheck", "k8s", "liveness"},
 			}
 
-			if cr.CompareVersion("1.6.0") >= 0 {
-				replset.LivenessProbe.Probe.Exec.Command[0] = "/data/db/dds-healthcheck"
-				if (cr.CompareVersion("1.7.0") >= 0 && cr.CompareVersion("1.15.0") < 0) ||
-					cr.CompareVersion("1.15.0") >= 0 && !cr.Spec.UnsafeConf {
-					replset.LivenessProbe.Probe.Exec.Command =
-						append(replset.LivenessProbe.Probe.Exec.Command,
-							"--ssl", "--sslInsecure",
-							"--sslCAFile", "/etc/dds-ssl/ca.crt",
-							"--sslPEMKeyFile", "/tmp/tls.pem")
-				}
+			replset.LivenessProbe.Probe.Exec.Command[0] = "/data/db/dds-healthcheck"
+			if !cr.Spec.UnsafeConf {
+				replset.LivenessProbe.Probe.Exec.Command =
+					append(replset.LivenessProbe.Probe.Exec.Command,
+						"--ssl", "--sslInsecure",
+						"--sslCAFile", "/etc/dds-ssl/ca.crt",
+						"--sslPEMKeyFile", "/tmp/tls.pem")
 			}
 
-			if cr.CompareVersion("1.4.0") >= 0 && !replset.LivenessProbe.CommandHas(startupDelaySecondsFlag) {
+			if !replset.LivenessProbe.CommandHas(startupDelaySecondsFlag) {
 				replset.LivenessProbe.Exec.Command = append(
 					replset.LivenessProbe.Exec.Command,
 					startupDelaySecondsFlag, strconv.Itoa(replset.LivenessProbe.StartupDelaySeconds))
 			}
 
-			if cr.CompareVersion("1.14.0") >= 0 {
-				replset.LivenessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
-			}
+			replset.LivenessProbe.Exec.Command[0] = "/opt/dds/dds-healthcheck"
 		}
 
 		if replset.LivenessProbe.InitialDelaySeconds < 1 {
@@ -410,13 +391,6 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 					"--component", "mongod",
 				},
 			}
-
-			if cr.CompareVersion("1.15.0") < 0 {
-				replset.ReadinessProbe.Exec = nil
-				replset.ReadinessProbe.TCPSocket = &corev1.TCPSocketAction{
-					Port: intstr.FromInt(int(DefaultMongodPort)),
-				}
-			}
 		}
 
 		if replset.ReadinessProbe.InitialDelaySeconds < 1 {
@@ -432,14 +406,14 @@ func (cr *SequoiaDBDDSServer) CheckNSetDefaults(platform version.Platform, log l
 			replset.ReadinessProbe.SuccessThreshold = 1
 		}
 		if replset.ReadinessProbe.FailureThreshold < 1 {
-			if cr.CompareVersion("1.11.0") >= 0 && replset.Name == ConfigReplSetName {
+			if replset.Name == ConfigReplSetName {
 				replset.ReadinessProbe.FailureThreshold = 3
 			} else {
 				replset.ReadinessProbe.FailureThreshold = 8
 			}
 		}
 
-		if cr.CompareVersion("1.6.0") >= 0 && len(replset.ServiceAccountName) == 0 {
+		if len(replset.ServiceAccountName) == 0 {
 			replset.ServiceAccountName = WorkloadSA
 		}
 
@@ -667,16 +641,14 @@ func (nv *NonVotingSpec) SetDefaults(cr *SequoiaDBDDSServer, rs *ReplsetSpec) er
 			Command: []string{"/data/db/dds-healthcheck", "k8s", "liveness"},
 		}
 
-		if !cr.Spec.UnsafeConf || cr.CompareVersion("1.15.0") < 0 {
+		if !cr.Spec.UnsafeConf {
 			nv.LivenessProbe.Probe.ProbeHandler.Exec.Command = append(
 				nv.LivenessProbe.Probe.ProbeHandler.Exec.Command,
 				"--ssl", "--sslInsecure", "--sslCAFile", "/etc/dds-ssl/ca.crt", "--sslPEMKeyFile", "/tmp/tls.pem",
 			)
 		}
 
-		if cr.CompareVersion("1.14.0") >= 0 {
-			nv.LivenessProbe.Probe.ProbeHandler.Exec.Command[0] = "/opt/dds/dds-healthcheck"
-		}
+		nv.LivenessProbe.Probe.ProbeHandler.Exec.Command[0] = "/opt/dds/dds-healthcheck"
 	}
 	if !nv.LivenessProbe.CommandHas(startupDelaySecondsFlag) {
 		nv.LivenessProbe.ProbeHandler.Exec.Command = append(
@@ -695,13 +667,6 @@ func (nv *NonVotingSpec) SetDefaults(cr *SequoiaDBDDSServer, rs *ReplsetSpec) er
 				"k8s", "readiness",
 				"--component", "mongod",
 			},
-		}
-
-		if cr.CompareVersion("1.15.0") < 0 {
-			nv.ReadinessProbe.Exec = nil
-			nv.ReadinessProbe.TCPSocket = &corev1.TCPSocketAction{
-				Port: intstr.FromInt(int(DefaultMongodPort)),
-			}
 		}
 	}
 	if nv.ReadinessProbe.InitialDelaySeconds < 1 {
@@ -771,11 +736,10 @@ func (rs *ReplsetSpec) setSafeDefaults(log logr.Logger) {
 func (m *MultiAZ) reconcileOpts(cr *SequoiaDBDDSServer) {
 	m.reconcileAffinityOpts()
 	m.reconcileTopologySpreadConstraints(cr)
-	if cr.CompareVersion("1.15.0") >= 0 {
-		if m.TerminationGracePeriodSeconds == nil || (!cr.Spec.UnsafeConf && *m.TerminationGracePeriodSeconds < 30) {
-			m.TerminationGracePeriodSeconds = new(int64)
-			*m.TerminationGracePeriodSeconds = 60
-		}
+
+	if m.TerminationGracePeriodSeconds == nil || (!cr.Spec.UnsafeConf && *m.TerminationGracePeriodSeconds < 30) {
+		m.TerminationGracePeriodSeconds = new(int64)
+		*m.TerminationGracePeriodSeconds = 60
 	}
 	if m.PodDisruptionBudget == nil {
 		defaultMaxUnavailable := intstr.FromInt(1)
@@ -820,10 +784,6 @@ func (m *MultiAZ) reconcileAffinityOpts() {
 }
 
 func (m *MultiAZ) reconcileTopologySpreadConstraints(cr *SequoiaDBDDSServer) {
-	if cr.CompareVersion("1.15.0") < 0 {
-		return
-	}
-
 	for i := range m.TopologySpreadConstraints {
 		if m.TopologySpreadConstraints[i].MaxSkew == 0 {
 			m.TopologySpreadConstraints[i].MaxSkew = 1

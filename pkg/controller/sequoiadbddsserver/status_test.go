@@ -49,7 +49,7 @@ func TestUpdateStatus(t *testing.T) {
 	cr := &api.SequoiaDBDDSServer{
 		ObjectMeta: metav1.ObjectMeta{Name: "dds-mock", Namespace: "dds"},
 		Spec: api.SequoiaDBDDSServerSpec{
-			CRVersion: "1.12.0",
+			CRVersion: "0.1.0",
 			Replsets:  []*api.ReplsetSpec{{Name: "rs0", Size: 3}, {Name: "rs1", Size: 3}},
 			Sharding:  api.Sharding{Enabled: true, Mongos: &api.MongosSpec{Size: 3}},
 		},

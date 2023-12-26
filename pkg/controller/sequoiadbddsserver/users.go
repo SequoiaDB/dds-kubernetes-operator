@@ -245,7 +245,7 @@ func (r *ReconcileSequoiaDBDDSServer) updateSysUsers(ctx context.Context, cr *ap
 			passKey: api.EnvMongoDBUserAdminPassword,
 		},
 	}
-	if _, ok := currUsersSec.Data[api.EnvMongoDBDatabaseAdminUser]; cr.CompareVersion("1.13.0") >= 0 && ok {
+	if _, ok := currUsersSec.Data[api.EnvMongoDBDatabaseAdminUser]; ok {
 		users = append([]user{
 			{
 				nameKey: api.EnvMongoDBDatabaseAdminUser,
