@@ -308,12 +308,12 @@ spec:
 #      - "host1"
 #      - "host2"
 
-  sharding:
-    enabled: true
+#   sharding:
+#    enabled: true
 #    balancer:
 #      enabled: true
-    configsvrReplSet:
-      size: 3
+#    configsvrReplSet:
+#      size: 3
 #      terminationGracePeriodSeconds: 300
 #      topologySpreadConstraints:
 #        - labelSelector:
@@ -334,8 +334,8 @@ spec:
 #          mode: slowOp
 #        systemLog:
 #           verbosity: 1
-      affinity:
-        antiAffinityTopologyKey: "kubernetes.io/hostname"
+#      affinity:
+#        antiAffinityTopologyKey: "kubernetes.io/hostname"
 #        advanced:
 #          nodeAffinity:
 #            requiredDuringSchedulingIgnoredDuringExecution:
@@ -388,47 +388,47 @@ spec:
 #        command: ["/bin/sh"]
 #        args: ["-c", "while true; do echo echo $(date -u) 'test' >> /dev/null; sleep 5;done"]
 #        name: rs-sidecar-1
-      podDisruptionBudget:
-        maxUnavailable: 1
-      expose:
-        enabled: false
-        exposeType: ClusterIP
+#      podDisruptionBudget:
+#        maxUnavailable: 1
+#      expose:
+#        enabled: false
+#        exposeType: ClusterIP
 #        loadBalancerSourceRanges:
 #          - 10.0.0.0/8
 #        serviceAnnotations:
 #          service.beta.kubernetes.io/aws-load-balancer-backend-protocol: http
 #        serviceLabels:
 #          rack: rack-22
-      resources:
-        limits:
-          cpu: "300m"
-          memory: "0.5G"
-        requests:
-          cpu: "300m"
-          memory: "0.5G"
-      volumeSpec:
+#      resources:
+#        limits:
+#          cpu: "300m"
+#          memory: "0.5G"
+#        requests:
+#          cpu: "300m"
+#          memory: "0.5G"
+#      volumeSpec:
 #       emptyDir: {}
 #       hostPath:
 #         path: /data
 #         type: Directory
-        persistentVolumeClaim:
+#        persistentVolumeClaim:
 #          annotations:
 #            volume.beta.kubernetes.io/storage-class: example-hostpath
 #          labels:
 #            rack: rack-22
 #          storageClassName: standard
 #          accessModes: [ "ReadWriteOnce" ]
-          resources:
-            requests:
-              storage: 3Gi
+#          resources:
+#            requests:
+#              storage: 3Gi
 #      hostAliases:
 #      - ip: "10.10.0.2"
 #        hostnames:
 #        - "host1"
 #        - "host2"
 
-    mongos:
-      size: 3
+#    mongos:
+#      size: 3
 #      terminationGracePeriodSeconds: 300
 #      topologySpreadConstraints:
 #        - labelSelector:
@@ -441,8 +441,8 @@ spec:
 #      configuration: |
 #        systemLog:
 #           verbosity: 1
-      affinity:
-        antiAffinityTopologyKey: "kubernetes.io/hostname"
+#      affinity:
+#        antiAffinityTopologyKey: "kubernetes.io/hostname"
 #        advanced:
 #          nodeAffinity:
 #            requiredDuringSchedulingIgnoredDuringExecution:
@@ -495,17 +495,17 @@ spec:
 #        command: ["/bin/sh"]
 #        args: ["-c", "while true; do echo echo $(date -u) 'test' >> /dev/null; sleep 5;done"]
 #        name: rs-sidecar-1
-      podDisruptionBudget:
-        maxUnavailable: 1
-      resources:
-        limits:
-          cpu: "300m"
-          memory: "0.5G"
-        requests:
-          cpu: "300m"
-          memory: "0.5G"
-      expose:
-        exposeType: ClusterIP
+#      podDisruptionBudget:
+#        maxUnavailable: 1
+#      resources:
+#        limits:
+#          cpu: "300m"
+#          memory: "0.5G"
+#        requests:
+#          cpu: "300m"
+#          memory: "0.5G"
+#      expose:
+#        exposeType: ClusterIP
 #        servicePerPod: true
 #        loadBalancerSourceRanges:
 #          - 10.0.0.0/8
