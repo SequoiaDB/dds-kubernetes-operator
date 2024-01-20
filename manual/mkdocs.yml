@@ -1,0 +1,58 @@
+site_name: SequoiaDB-DDS Operator 用户手册
+
+plugins:
+  - with-pdf:
+      output_path: sequoiadb-dds-operator.pdf
+      cover_title: SequoiaDB-DDS Operator 用户手册
+      cover_subtitle: ''
+      author: SequoiaDB 巨杉数据库
+      copyright: '&#169; SequoiaDB Software Ltd.'
+
+theme:
+  name: material
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - mdx_truly_sane_lists
+
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - 简介:
+    -  01-introduction.md
+  - 快速入门指南:
+    - 快速安装:
+        - 02-getting-start/01-quick-install/01-kubectl_install.md
+        - 02-getting-start/01-quick-install/02-helm_install.md
+    - 连接到 dds:
+      - 02-getting-start/02-connection-dds.md
+  - 安装:
+      - 03-install/01-system-requirements.md
+      - 03-install/02-minikube-install.md
+      - 03-install/03-k8s-install.md
+  - 配置:
+      - 04-config/01-user.md
+      - 04-config/02-change.md
+      - 04-config/03-assigning.md
+      - 04-config/04-labels-and-annotations.md
+      - 04-config/05-exposing.md
+      - 04-config/06-local-storage.md
+      - 04-config/07-arbiter-and-non-voting.md
+      - 04-config/08-dds-sharding.md
+      - 04-config/09-tsl-ssl.md
+      - 04-config/10-data-encryption.md
+  - 管理:
+    - 05-management/01-upgrade_dds_and_operator.md
+    - 05-management/02-exposing_the_cluster.md
+    - 05-management/03-adding_sidecar_container.md
+    - 05-management/04-monitor.md
+    - 05-management/05-restart_or_pause_the_cluster.md
+    - 05-management/06-delete_dds_operator.md
+  - 故障排除:
+    - 06-troubleshooting.md
+  - 参考:
+    - 07-reference/01-operator.md
+    - 07-reference/02-version_compatibility.md

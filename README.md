@@ -18,6 +18,10 @@
 │   ├── run                   # 用例执行总入口
 │   └── ...
 ├── healthcheck            # healthcheck 工具代码实现
+├── manual                 # 使用手册
+│   ├── docs                  # 文档，包含 md 文件、图片
+│   ├── mkdocs.yaml           # 生成文档的配置文件
+│   └── ...
 ├── Makefile               # 编译脚本
 ├── pkg                    # dds operator 代码实现
 │   ├── apis                  # api 资源实现
@@ -71,7 +75,10 @@ export DOCKER_PUSH=1                # 取值 0： 不发布；1：发布。默�
 make build
 ```
 
-说明：更多构建选项参考 make help
+说明：
+
+- 更多构建选项参考 make help
+- 使用手册（.pdf） 生成方式参考 manual/README.md
 
 ## 测试执行
 
